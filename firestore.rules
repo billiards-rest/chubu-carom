@@ -5,22 +5,25 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function email() { return request.auth.token.get('email', ''); }
-    // 事務局（管理者）：ここに書いたGoogleアカウントと、admins コレクションに登録したアカウント
+    // 事務局（書き込める人）：Googleでログインした、ここに書いたアカウントと admins に登録したアカウント
     function isAdmin() {
       return signedIn()
         && request.auth.token.get('email_verified', false) == true
         && (email() in ['billiards.rest@gmail.com']
             || exists(/databases/$(database)/documents/admins/$(email())));
     }
+    // 閲覧（見るだけ）：共通パスワードでログインした人
+    function isViewer() { return signedIn() && email() == 'etsuran@chubu-carom.web.app'; }
+
     match /admins/{e} { allow read, write: if isAdmin(); }
-    // 選択肢・事務局名・運営の注意・ハンディ表：ログインした人（記入用リンクの人も）が読める
-    match /config/public { allow read: if signedIn(); allow write: if isAdmin(); }
-    // メール名簿・選手名簿：管理者だけ
+    // 選択肢・事務局名・運営の注意・ハンディ表
+    match /config/public { allow read: if isAdmin() || isViewer(); allow write: if isAdmin(); }
+    // メール名簿・選手名簿：事務局だけ
     match /config/private { allow read, write: if isAdmin(); }
-    // 大会：一覧・作成・削除は管理者だけ。記入用リンク（推測できない長いID）を知っている人は、その大会だけ読み書きできる
+    // 大会：見るのは事務局と閲覧の人、書き込みは事務局だけ
     match /tournaments/{id} {
-      allow list, create, delete: if isAdmin();
-      allow get, update: if signedIn() && (isAdmin() || id.size() >= 20);
+      allow read: if isAdmin() || isViewer();
+      allow write: if isAdmin();
     }
   }
 }
