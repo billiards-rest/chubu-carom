@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>運営依頼書</title>
+<meta name="claude:search" content="ビリヤード大会の運営依頼書・精算書を選択式で作るツール。運営担当や種目、会費・会場費の単価をボタンで選び、終了時刻から運営費を自動計算して差引残金を出す。賞典内訳と連絡事項も入れて、PDF・Excel・画像で保存し、メールで送る文面も作れる。各店からのエントリーを集計して予選の組分け表を作り、全店に一斉送信もできる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 支部の事務局が使う実務ツール。落ち着いて、はっきり。
+   IDEA: ビリヤード台のラシャと、紙のエントリーリスト。
+   PICTURE: 選択ボタンで埋まっていく、白い紙の運営依頼書そのもの。
+   COLOUR and TYPE: ラシャの緑、白い紙、アクセントは1番ボールの黄色。Zen Kaku Gothic New。
+   LAYOUT: 上に大会の切替と手順タブ、下に作業面。タブレットで指で押しやすく。 */
+:root{color-scheme:light dark;--felt:light-dark(#0c5a3a,#0a3d28);--felt2:light-dark(#0f6b45,#0e4a31);--bg:light-dark(#eef2ef,#0d1411);--card:light-dark(#fff,#16201b);--ink:light-dark(#14201a,#e6eee9);--mut:light-dark(#5b6b62,#9db0a5);--line:light-dark(#d5ddd8,#2a3a32);--sel:light-dark(#e3f1e9,#173a28);--ac:#f2b705;--red:#c8331f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:700}
+button.pri{background:var(--felt);color:#fff;border-color:var(--felt)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+input,select,textarea{min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);width:100%}
+.scroll{overflow-x:auto}.mut{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--felt);color:#fff;padding:18px max(4vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.brand b{display:block;font-size:clamp(22px,3vw,30px);font-weight:900;line-height:1.1}
+.brand span{font-size:13px;opacity:.85}
+.tsel{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tsel select{width:auto;max-width:min(360px,80vw);background:#fff;color:#14201a}
+.tsel button{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
+nav{display:flex;gap:4px;margin-top:16px;overflow-x:auto}
+nav button{flex:none;border:0;border-radius:10px 10px 0 0;background:var(--felt2);color:#d9eee3;padding:0 16px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+nav button i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ac);color:#1a1400;font-size:13px;margin-right:6px}
+nav .sp{flex:1 0 8px}
+</style>
+<header>
+  <div class="top">
+    <div class="brand"><b>運営依頼書</b><span id="orgLine">日本ビリヤード協会　中部支部</span></div>
+    <div class="tsel">
+      <select id="tList" aria-label="大会を選ぶ"></select>
+      <button id="tNew">＋ 新しい大会</button>
+      <button id="tCopy">前回をコピー（第○回＋1）</button>
+    </div>
+  </div>
+  <nav id="tabs">
+    <button data-t="entry" aria-selected="true">大会エントリー・組分け</button>
+    <button data-t="ops">運営依頼書・精算</button>
+    <span class="sp"></span>
+    <button data-t="master">選択肢・事務局</button>
+  </nav>
+</header>
+<style>
+main{padding:22px max(4vw,16px) 60px;max-width:1400px;margin:0 auto}
+.panel{display:none}.panel.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+h2{font-size:22px;margin:0 0 12px;line-height:1.2}
+h3{font-size:15px;margin:0 0 8px;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.note{font-size:14px;color:var(--mut);margin:8px 0 0}
+.warn{background:light-dark(#fff6d6,#3a3010);border:1px solid var(--ac);border-radius:10px;padding:10px 14px;margin:0 0 14px}
+.f{display:grid;grid-template-columns:9em minmax(0,1fr);gap:10px 16px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
+.f:first-of-type{border-top:0}
+.f>b{padding-top:10px;font-size:15px}
+@media(max-width:600px){.f{grid-template-columns:1fr;gap:6px}.f>b{padding-top:0}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{font-weight:400;border-radius:999px;padding:0 16px}
+.chips button[aria-pressed=true]{background:var(--felt);border-color:var(--felt);color:#fff;font-weight:700}
+.chips .add{border-style:dashed;color:var(--mut)}
+.chips .addf{display:flex;gap:6px}.chips .addf input{width:12em}
+.kai{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.kai input{width:5em;text-align:center;font-weight:700}
+.kai button{width:44px;padding:0}
+.ttl{font-size:clamp(20px,2.6vw,26px);font-weight:900;line-height:1.25;margin-top:10px}
+.sels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px 14px}
+.sels label{font-size:13px;color:var(--mut);font-weight:700}
+.sels select{margin-top:4px;color:var(--ink);font-weight:400}
+pre.rules{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:12px 14px;margin:12px 0 0;font:inherit;font-size:15px}
+</style>
+<main>
+<style>.paper{background:#fff;border-radius:12px;box-shadow:0 1px 0 rgba(0,0,0,.05),0 8px 24px rgba(0,30,15,.12);padding:8px}.paper svg{display:block}</style>
+
+<style>
+.opsw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:18px;align-items:start}
+@media(max-width:980px){.opsw{grid-template-columns:1fr}}
+.tot{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--felt);color:#fff;border-radius:14px;padding:12px 16px;margin-bottom:14px}
+.tot div{display:grid}.tot small{font-size:12px;opacity:.8}.tot b{font-size:clamp(18px,2.4vw,26px);white-space:nowrap}
+.tot .z b{color:var(--ac)}
+.ln{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}
+.ln .eq{font-weight:700;white-space:nowrap;min-width:6.5em;text-align:right}
+.ln .in{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ln input.n{width:5.5em;text-align:right}
+.ln input.t{width:auto}
+.ln .chips button{min-height:40px;padding:0 12px}
+.ln .x{min-height:40px;padding:0 10px}
+@media(max-width:600px){.ln{grid-template-columns:1fr auto}.ln>b{grid-column:1/-1}}
+.sub{display:flex;justify-content:space-between;font-weight:700;padding:10px 0 0;border-top:2px solid var(--line);margin-top:4px}
+.nts label{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-weight:400;color:var(--ink);font-size:15px}
+.nts input{width:22px;min-height:22px;margin-top:2px;flex:none}
+</style>
+<style>#tourn .tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}#tourn .tg .f:first-of-type{border-top:1px solid var(--line)}@media(max-width:900px){#tourn .tg{grid-template-columns:1fr}}</style>
+<div class="card" id="tourn">
+        <div class="row" style="margin-bottom:4px"><h2 style="margin:0;flex:1">大会</h2>
+        <button class="pri" id="schPick">年間スケジュールから選ぶ</button></div><p class="note" style="margin:0 0 6px" id="schNote"></p><div class="tg">
+        <div class="f"><b>大会名</b><div><input id="f-series" placeholder="予定表にない大会は、ここに大会名を入力" aria-label="大会名">
+          <div class="kai">第<button id="kaiM" aria-label="1つ減らす">−</button><input id="kai" inputmode="numeric" aria-label="第何回">回<button id="kaiP" aria-label="1つ増やす">＋</button><span class="note" id="kaiHint" style="margin:0"></span></div>
+          <div class="ttl" id="ttl"></div></div></div>
+        <div class="f"><b>開催日</b><div><input type="date" id="f-date" style="max-width:240px"></div></div>
+        <div class="f"><b>会場</b><div class="chips" id="c-venues"></div></div>
+        <div class="f"><b>参加人数</b><div class="row"><input id="f-n" inputmode="numeric" style="width:6em;text-align:right">名<span class="note" style="margin:0">会費の「参加人数」ボタンで使います（空なら大会エントリーの人数）</span></div></div>
+        </div><div class="row" style="margin-top:8px"><span style="flex:1"></span><button id="tDel">この大会を削除</button></div>
+      </div>
+      <section class="panel on" id="p-ops">
+  <div class="opsw">
+    <div>
+      <div class="tot"><div><small>収入合計</small><b id="o-in">¥0</b></div><div><small>支出合計</small><b id="o-out">¥0</b></div><div class="z"><small>差引残金</small><b id="o-rest">¥0</b></div></div>
+      <div class="card">
+        <h2>運営依頼</h2>
+        <div class="ln"><b>運営担当</b><div class="chips" id="o-to"></div><span></span></div>
+        <div class="ln"><b>種目</b><div class="chips" id="o-kind"></div><span></span></div>
+        
+      </div>
+      <div class="card">
+        <h2>収入</h2>
+        <div id="o-fees"></div>
+        <div class="row" style="margin-top:8px"><button id="o-feeAdd">＋ 会費の行</button><button id="o-incAdd">＋ その他の収入（段位認定など）</button></div>
+        <div id="o-incs"></div>
+        <div class="sub"><span>収入合計</span><span id="o-in2"></span></div>
+      </div>
+      <div class="card">
+        <h2>支出</h2>
+        <div class="ln"><b id="o-vlabel">会場費</b><div class="in"><input class="n" id="o-vn" inputmode="numeric" aria-label="人/G">人/G ×<div class="chips" id="o-vp"></div></div><span class="eq" id="o-v"></span></div>
+        <div id="o-exps"></div>
+        <div class="row" style="margin:8px 0"><button id="o-expAdd">＋ その他の支出（賞典費など）</button></div>
+        <div class="ln"><b>運営費</b><div class="in">
+          <input class="t" type="time" id="o-start" aria-label="開始時刻">〜<input class="t" type="time" id="o-end" aria-label="終了時刻">
+          <span id="o-h" style="font-weight:700"></span> ×<div class="chips" id="o-rate"></div></div><span class="eq" id="o-op"></span></div>
+        <p class="note" style="margin:0">開始時刻から1時間単位で切り上げ、10時間で打ち切りで自動計算します。終了時刻は大会のあとに入れてください。</p>
+        <div class="sub"><span>支出合計</span><span id="o-out2"></span></div>
+      </div>
+      <div class="card">
+        <h2>賞典内訳</h2>
+        <div id="o-prz"></div>
+        <div class="row" style="margin-top:8px"><button id="o-przAdd">＋ 賞を追加</button></div>
+        <div class="sub"><span>賞典合計</span><span id="o-przT"></span></div>
+      </div>
+      <div class="card">
+        <h2>連絡事項</h2>
+        <div class="nts" id="o-notes"></div>
+        <label class="note" style="display:block">その他（1行ずつ）<textarea id="o-memo" rows="3" style="margin-top:4px"></textarea></label>
+      </div>
+    </div>
+    <div>
+      <div class="card" id="mailBox">
+        <div class="row"><h2 style="font-size:18px;flex:1;margin:0">PDFにしてメールで送る</h2><button id="m-edit">メール名簿を開く</button></div>
+        <div id="m-to"></div>
+        <label class="note" style="display:flex;gap:8px;align-items:center;margin:10px 0 0"><input type="checkbox" id="m-cau" checked style="width:22px;min-height:22px">「運営の注意」もPDFの2ページ目に付ける</label>
+        <div class="row" style="margin-top:12px"><button class="pri" id="m-pdf">① PDFを保存</button><span id="m-link"></span><button id="m-copy">文面をコピー</button></div>
+        <p class="note" id="m-list" style="overflow-wrap:anywhere"></p>
+        <p class="note">②でメールアプリが開き、件名と本文が入った状態になります。①で保存したPDFを添付して送ってください（ブラウザからはファイルを自動で添付できないため）。</p>
+      </div>
+      <div class="row" style="margin-bottom:12px"><button id="o-xlsx">記入用Excel（計算式入り）</button><button id="o-png">画像にする</button><button id="o-cau">運営の注意を見る</button></div>
+      <div class="scroll"><div class="paper" id="o-prev"></div></div>
+    </div>
+  </div>
+</section>
+<style>
+.ms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+.lst{display:grid;gap:6px}
+.lst div{display:flex;gap:6px}
+.lst button{padding:0 12px}
+table.ros{border-collapse:collapse;width:100%}
+.ros td,.ros th{padding:4px;border-bottom:1px solid var(--line);text-align:left}
+.ros th{font-size:13px;color:var(--mut)}
+.ros input,.ros select{min-height:40px}
+.ros .pt{width:5em}.ros .cs{width:8em}
+</style><style>
+.ew{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:1100px){.ew{grid-template-columns:1fr}}
+.eform{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:8px;align-items:end}
+.eform label{font-size:13px;color:var(--mut);font-weight:700}
+.eform input{margin-top:4px}
+table.et{border-collapse:collapse;width:100%;font-size:15px}
+.et th{font-size:12px;color:var(--mut);text-align:left;padding:4px;border-bottom:2px solid var(--line);white-space:nowrap}
+.et td{padding:3px 4px;border-bottom:1px solid var(--line)}
+.et input,.et select{min-height:38px;padding:4px 6px}
+.et .sc{width:4.5em;text-align:center}
+.et .ok{min-height:38px;padding:0 10px;font-weight:400}
+.et .ok[aria-pressed=true]{background:var(--felt);border-color:var(--felt);color:#fff;font-weight:700}
+.et .x{min-height:38px;padding:0 10px}
+.gh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 6px}
+.gh b{font-size:17px;flex:1}
+.gh .fld{max-width:220px}
+</style>
+<section class="panel" id="p-entry">
+  <div class="ew">
+    <div>
+      <div class="card">
+        <h2>エントリーを入れる</h2>
+        <p hidden id="eHead"></p>
+        <div class="eform">
+          <label>所属店<div id="eStore" style="margin-top:4px"></div></label>
+          <label>名前<input id="eName" list="eRoster" autocomplete="off"></label>
+          <label>CS No.<input id="eCs" inputmode="numeric"></label>
+          <label>持点<input id="ePt" inputmode="numeric"></label>
+          <button class="pri" id="eAdd">追加</button>
+        </div>
+        <datalist id="eRoster"></datalist>
+        <p class="note">前に入れた選手は、名前を選ぶとCS No.・持点・所属店が自動で入ります。</p>
+        <details style="margin-top:8px"><summary>メールの本文から貼り付けて追加</summary>
+          <textarea id="ePaste" rows="4" placeholder="1行に1人：名前　CS番号　持点（順番は自由）&#10;所属店は上で選んだ店になります"></textarea>
+          <div class="row" style="margin-top:8px"><button id="ePasteAdd">まとめて追加</button></div>
+        </details>
+      </div>
+      <div class="card">
+        <div class="row"><h2 style="flex:1;margin:0">組分け（<span id="eCount">0</span>名）</h2>
+          <span>予選</span><button id="gM" aria-label="組を減らす" style="width:44px;padding:0">−</button><b id="gN" style="min-width:2em;text-align:center">1</b>組<button id="gP" aria-label="組を増やす" style="width:44px;padding:0">＋</button>
+          <button class="pri" id="gAuto">自動で組分け</button></div>
+        <div class="row" style="margin-top:10px"><b>試合点</b><span>持点の</span><div id="ePct"></div><span id="ePctT">（切り上げ）</span></div>
+        <p class="note">自動で組分けすると、持点が均等になるように、同じ店の人がなるべく同じ組にならないように分けます。組は表の「組」でも変えられます。</p>
+        <div id="eGroups"></div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="row"><h2 style="font-size:18px;flex:1;margin:0">全店に一斉送信</h2></div>
+        <div class="ln" style="grid-template-columns:4em minmax(0,1fr)"><b>送り先</b><div><button class="fld" type="button" id="eTo"></button></div></div>
+        <label class="note" style="display:flex;gap:8px;align-items:center;margin:8px 0 0"><input type="checkbox" id="eBcc" style="width:22px;min-height:22px">送り先をBCCにする（お互いのアドレスを見せない）</label>
+        <div class="row" style="margin-top:12px"><button class="pri" id="ePdf">① PDFを保存</button><span id="eLink"></span><button id="eCopy">文面をコピー</button></div>
+        <p class="note">②でメールアプリが開きます。①で保存したPDFを添付して送ってください。</p>
+      </div>
+      <div class="row" style="margin-bottom:12px"><button id="eXlsx">Excelで保存</button><button id="ePng">画像にする</button></div>
+      <div class="scroll"><div class="paper" id="ePrev"></div></div>
+    </div>
+  </div>
+</section>
+<section class="panel" id="p-master">
+  <div class="row" style="margin-bottom:14px"><button class="pri" data-back>← 戻る</button></div>
+  <div class="card" id="offEd"><h2>事務局・運営の注意</h2>
+    <label>差出人（上の表示）<input id="off-org"></label>
+    <label style="margin-top:10px">事務局（精算書の下に入ります）<input id="off-name"></label>
+    <label style="margin-top:10px">残金振込先（精算書に入ります。空なら載りません）<textarea id="off-bank" rows="4" placeholder="例）ゆうちょ銀行&#10;記号　&#10;番号　&#10;名義"></textarea></label>
+    <label style="margin-top:10px">運営担当者への注意（「運営の注意を見る」で画像にできます）<textarea id="off-cau" rows="10"></textarea></label></div>
+  <div class="card" id="hcCard"><h2>ハンディ表（試合点）</h2><p class="note" style="margin:0 0 10px">「エントリー・組分け」の試合点で選べます。大会名に表の名前が入っている大会では、最初からこの表が使われます。</p><div id="hcEd"></div><button id="hcNew" style="margin-top:10px">＋ ハンディ表を追加</button></div>
+  <div class="card" id="ctCard"><h2>メール名簿</h2>
+    <p class="note" style="margin:0 0 10px">担当者を入れておくと、宛先が1件のときのメールが「ビリヤードJIN　○○様」で始まります（空なら「○○　御中」）。</p>
+    <label class="note" style="display:block;margin:0">まとめて貼り付け（1行に1件、「店名 &lt;アドレス&gt;,担当者」の形。担当者は省略可）<textarea id="ctPaste" rows="4" style="margin-top:4px"></textarea></label>
+    <div class="row" style="margin:8px 0 14px"><button class="pri" id="ctAdd">名簿に追加</button><button data-back>← 戻る</button></div>
+    <div class="lst" id="ctEd"></div></div>
+  <div class="ms" id="optEd"></div>
+</section>
+</main>
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;place-items:center;padding:16px;z-index:9}
+.ov.on{display:grid}
+.ov .box{background:var(--card);border-radius:14px;padding:16px;max-width:min(1100px,96vw);max-height:92vh;overflow:auto;display:grid;gap:12px}
+.ov img{max-width:100%;background:#fff;border-radius:8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14201a;color:#fff;padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10}
+.toast.on{opacity:1}
+
+</style>
+<div class="ov" id="ov"><div class="box">
+  <div class="row"><b style="flex:1">組み合わせ表の画像</b><button id="ovSave" class="pri">保存</button><button id="ovClose">閉じる</button></div>
+  <span class="note" style="margin:0">保存できない場合は、画像を長押し（右クリック）して保存してください。</span>
+  <img id="ovImg" alt="組み合わせ表">
+</div></div>
+<style>
+.fld{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;max-width:340px;text-align:left;font-weight:700;padding:0 14px}
+.fld .ph{color:var(--mut);font-weight:400}.fld .cv{color:var(--mut)}
+.pk{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:8}
+.pk.on{display:flex}
+.pk .bx{background:var(--card);border-radius:16px;width:min(440px,100%);max-height:80vh;display:flex;flex-direction:column;overflow:hidden}
+.pk .hd{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.pk .hd b{flex:1;font-size:17px}
+#pkL{overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px}#pkL>button{flex:none}
+#pkL button{text-align:left;font-weight:400;display:flex;justify-content:space-between;gap:10px;height:auto;padding:9px 14px;line-height:1.4}
+#pkL button[aria-pressed=true]{background:var(--sel);border-color:var(--felt);font-weight:700}
+#pkL button[aria-pressed=true]::after{content:"✓";color:var(--felt)}
+#pkA{display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}
+@media(max-width:600px){.pk{align-items:flex-end;padding:0}.pk .bx{border-radius:16px 16px 0 0;width:100%}}
+</style>
+<div class="pk" id="pk"><div class="bx" role="dialog" aria-modal="true" aria-labelledby="pkT">
+  <div class="hd"><b id="pkT"></b><button class="pri" id="pkDone">閉じる</button></div>
+  <div id="pkL"></div>
+  <div id="pkA"><input id="pkIn" placeholder="一覧にないものを追加" aria-label="追加する項目"><button id="pkAdd">追加</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nk=s=>String(s??'').normalize('NFKC').replace(/\s+/g,' ').trim();
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const KEY='nba-chubu-unei-v1';const ORG='日本ビリヤード協会　中部支部';
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1900)}
+let db={cur:null,list:{},org:ORG};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.list)db=Object.assign(db,s)}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+if(!db.opts)db.opts={series:['球王戦','スリークッションセントラルカップ'],venues:['Dr.CAROM','ＲＥＳＴ','ＪＩＮ','コメット']};
+function blank(info){return{id:uid(),info:Object.assign({series:'',kai:1,title:'',date:'',venue:''},info||{}),n:''}}
+if(!db.cur||!db.list[db.cur]){const t=blank({series:'球王戦',kai:1,date:'2026-04-12'});db.list[t.id]=t;db.cur=t.id}
+let T=db.list[db.cur];
+function titleOf(t){return t.info.series?`第${t.info.kai}回${t.info.series}`:'（大会名未選択）'}
+function syncDerived(){T.info.title=titleOf(T)}
+function fmtDate(s){if(!s)return'';const[y,m,d]=s.split('-').map(Number);const dt=new Date(y,m-1,d);return `${y}年${m}月${d}日（${'日月火水木金土'[dt.getDay()]}）`}
+const MONEY=['feePrices','venuePrices','opRates'];
+const lab=(key,v)=>MONEY.includes(key)&&/^\d+$/.test(v)?'¥'+Number(v).toLocaleString('ja-JP'):v;
+let PK=null;
+function openPicker(p){PK=p;$('#pkT').textContent=p.title||'選んでください';renderPicker();$('#pk').classList.add('on');setTimeout(()=>{const s=$('#pkL [aria-pressed=true]')||(p.scrollTo!=null&&$(`#pkL [data-i="${p.scrollTo}"]`));if(s)s.scrollIntoView({block:p.scrollTo!=null&&!$('#pkL [aria-pressed=true]')?'start':'nearest'})},0)}
+function renderPicker(){const p=PK;const sel=p.multi?p.value():[p.value];
+  $('#pkL').innerHTML=p.options().map((o,i)=>`<button data-i="${i}" aria-pressed="${sel.includes(o.v)}">${esc(o.label)}</button>`).join('')||'<p class="note">まだありません</p>';
+  $('#pkA').style.display=p.addKey?'':'none';$('#pkDone').textContent=p.multi?'完了':'閉じる'}
+function closePicker(){const p=PK;$('#pk').classList.remove('on');PK=null;if(p&&p.multi&&p.onClose)p.onClose()}
+function chips(el,key,val,onPick,opt={}){const list=db.opts[key];
+  el.innerHTML=`<button class="fld" type="button">${val?esc(lab(key,val)):'<span class="ph">選んでください</span>'}<span class="cv">▾</span></button>`;
+  el.onclick=()=>openPicker({title:opt.title||el.closest('.ln,.f')?.querySelector('b')?.textContent||'選んでください',options:()=>list.filter(Boolean).map(v=>({v,label:lab(key,v)})),value:val,addKey:key,onPick:v=>{closePicker();onPick(v)}})}
+const SVGCSS=`<style>text{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;fill:#14201a}.h1{font-size:22px;font-weight:700}.h2{font-size:14px;fill:#4b5a52}.sec{font-size:16px;font-weight:700}.rd{font-size:12px;font-weight:700;fill:#4b5a52}.no{font-size:11px;fill:#0c5a3a;font-weight:700}.n{font-size:14px}.n.w{font-weight:700}.s{font-size:10px;fill:#6b7a72}.pt{font-size:13px;font-weight:700;fill:#0c5a3a}.d{font-size:12px;fill:#8a968f}.q{font-size:12px;fill:#c8331f;font-weight:700}</style>`;
+async function makePng(doc){
+  const d=doc;const img=new Image();const url=URL.createObjectURL(new Blob([d.str],{type:'image/svg+xml'}));
+  await new Promise((ok,ng)=>{img.onload=ok;img.onerror=ng;img.src=url});const sc=2;const c=document.createElement('canvas');c.width=d.w*sc;c.height=d.h*sc;const x=c.getContext('2d');x.scale(sc,sc);x.drawImage(img,0,0);URL.revokeObjectURL(url);
+  pngBlob=await new Promise(r=>c.toBlob(r,'image/png'));$('#ovImg').src=URL.createObjectURL(pngBlob);$('#ov').classList.add('on')}
+$('#ovClose').onclick=()=>$('#ov').classList.remove('on');
+let dl=null;$('#ovSave').onclick=async()=>{const fn=`${(T.info.title||'大会').replace(/[^\p{L}\p{N} _.-]/gu,'')}.png`;
+  if(!dl){toast('画像を長押しして保存してください');return}try{await dl.save({filename:fn,data:pngBlob});toast('保存しました')}catch(e){toast('保存されませんでした。画像を長押しして保存できます')}};
+const plainDl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
+if(!(window.claude&&claude.use))dl=plainDl;
+(async()=>{try{if(window.claude&&claude.use)dl=await claude.use('downloads')}catch(e){}})();
+/* 依頼書の切替 */
+function renderList(){const ts=Object.values(db.list).sort((a,b)=>(b.info.date||'').localeCompare(a.info.date||''));
+  $('#tList').innerHTML=ts.map(t=>`<option value="${esc(t.id)}"${t.id===T.id?' selected':''}>${esc(t.info.date||'日付未定')}　${esc(titleOf(t))}</option>`).join('')}
+function nextKai(series){const ks=Object.values(db.list).filter(t=>t.info.series===series&&t.id!==T.id).map(t=>+t.info.kai||0);return ks.length?Math.max(...ks)+1:null}
+$('#tList').onchange=e=>{T=db.list[e.target.value];db.cur=T.id;save();renderAll()};
+$('#tNew').onclick=()=>{T=blank();db.list[T.id]=T;db.cur=T.id;save();renderAll()};
+$('#tCopy').onclick=()=>{const o=T;const t=blank({...o.info,kai:(+o.info.kai||0)+1,date:''});if(o.ops){t.ops=JSON.parse(JSON.stringify(o.ops));t.ops.end='';t.ops.fees.forEach(f=>f.n='');t.ops.vn=''}T=t;db.list[t.id]=t;db.cur=t.id;save();renderAll();toast(`第${t.info.kai}回を作りました（人数と終了時刻は空です）`)};
+let delArm=0;$('#tDel').onclick=e=>{if(!delArm){delArm=1;e.target.textContent='本当に削除する？もう一度押す';setTimeout(()=>{delArm=0;e.target.textContent='この大会を削除'},3000);return}
+  delete db.list[T.id];T=Object.values(db.list)[0]||blank();db.list[T.id]=T;db.cur=T.id;save();delArm=0;e.target.textContent='この大会を削除';renderAll()};
+let lastTab='entry';function tab(n){if(n!=='master')lastTab=n;$('#tourn').style.display=n==='master'?'none':'';document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===n));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+n));n==='ops'?renderAll():n==='entry'?renderEntry():renderMaster();window.scrollTo(0,0)}
+$('#tabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(b)tab(b.dataset.t)};
+function renderInfo(){syncDerived();const I=T.info;
+  if(document.activeElement!==$('#f-series'))$('#f-series').value=I.series||'';
+  chips($('#c-venues'),'venues',I.venue,v=>{I.venue=v;commit()});
+  $('#kai').value=I.kai;const k=nextKai(I.series);$('#kaiHint').textContent=k?`前回は第${k-1}回`:'';$('#ttl').textContent=titleOf(T);$('#f-date').value=I.date||'';$('#f-n').value=T.n||'';$('#f-n').placeholder=T.entry&&T.entry.players.length?String(T.entry.players.length):'';$('#orgLine').textContent=db.org||ORG}
+function commit(){syncDerived();save();renderAll()}
+$('#kai').addEventListener('input',e=>{T.info.kai=Math.max(1,parseInt(nk(e.target.value))||1);syncDerived();save();$('#ttl').textContent=titleOf(T);renderList();opsTotals()});
+$('#kaiM').onclick=()=>{T.info.kai=Math.max(1,(+T.info.kai||1)-1);commit()};$('#kaiP').onclick=()=>{T.info.kai=(+T.info.kai||0)+1;commit()};
+$('#f-date').onchange=e=>{T.info.date=e.target.value;commit()};
+$('#f-series').addEventListener('input',e=>{T.info.series=e.target.value.trim();syncDerived();save();$('#ttl').textContent=titleOf(T);renderList();opsTotals()});
+$('#f-series').addEventListener('change',()=>{const k=nextKai(T.info.series);if(k&&T.info.kai<=1){T.info.kai=k;commit()}});
+$('#f-n').addEventListener('input',e=>{T.n=nk(e.target.value);save()});
+function renderMaster(){renderOffice();renderHc();$('#ctEd').innerHTML=(db.contacts.length?'<div class="row note" style="margin:0"><span style="flex:1;min-width:120px">店名・名前</span><span style="flex:1;min-width:100px">担当者</span><span style="flex:2;min-width:180px">メールアドレス</span><span style="width:44px"></span></div>':'')+db.contacts.map((c,i)=>`<div class="row" data-i="${i}"><input data-k="name" value="${esc(c.name)}" aria-label="店名・名前" style="flex:1;min-width:120px"><input data-k="person" value="${esc(c.person||'')}" placeholder="担当者" aria-label="担当者" style="flex:1;min-width:100px"><input data-k="email" type="email" value="${esc(c.email)}" aria-label="メールアドレス" style="flex:2;min-width:180px"><button data-x aria-label="消す">×</button></div>`).join('')||'<p class="note">まだありません。</p>';$('#off-org').value=db.org||ORG;const L=[['venues','会場'],['operators','運営担当'],['kinds','種目'],['feePrices','会費の単価'],['venuePrices','会場費の単価'],['opRates','運営費の時給'],['incItems','その他の収入'],['expItems','その他の支出'],['noteItems','連絡事項']];
+  $('#optEd').innerHTML=L.map(([k,t])=>`<div class="card" style="margin:0"><h2 style="font-size:18px">${t}の選択肢</h2><div class="lst" data-k="${k}">${db.opts[k].map((v,i)=>`<div><input value="${esc(v)}" data-i="${i}" aria-label="${t}"><button data-d="${i}" aria-label="消す">×</button></div>`).join('')}<button data-a>＋ 追加</button></div></div>`).join('')}
+$('#ctAdd').onclick=()=>{let n=0,u=0;$('#ctPaste').value.split(/\n/).forEach(line=>{const m=/^\s*[,、]?\s*(.*?)\s*<\s*([^<>\s]+@[^<>\s]+)\s*>\s*[,、]?\s*(.*)$/.exec(line)||(/^\s*([^\s<>,@]+@[^\s<>,]+)\s*[,、]?\s*(.*)$/.exec(line)&&[0,'',RegExp.$1,RegExp.$2]);if(!m)return;
+    const email=m[2].trim(),name=(m[1]||'').replace(/^"|"$/g,'').trim()||email,person=(m[3]||'').replace(/[,、]+$/,'').replace(/様$/,'').trim();
+    const ex=db.contacts.find(c=>c.email.toLowerCase()===email.toLowerCase());if(ex){ex.name=name;if(person)ex.person=person;u++}else{db.contacts.push({name,person,email});n++}});
+  $('#ctPaste').value='';save();renderMaster();toast(n||u?`${n}件追加・${u}件更新しました`:'追加できるアドレスがありませんでした')};
+$('#ctEd').addEventListener('change',e=>{const r=e.target.closest('[data-i]');if(!r||!e.target.dataset.k)return;db.contacts[+r.dataset.i][e.target.dataset.k]=e.target.value.trim();save()});
+$('#ctEd').addEventListener('click',e=>{if(!e.target.closest('[data-x]'))return;db.contacts.splice(+e.target.closest('[data-i]').dataset.i,1);save();renderMaster()});
+$('#off-org').oninput=e=>{db.org=e.target.value;save();$('#orgLine').textContent=e.target.value};
+$('#optEd').addEventListener('change',e=>{const l=e.target.closest('[data-k]');if(e.target.dataset.i==null)return;db.opts[l.dataset.k][+e.target.dataset.i]=e.target.value.trim();save()});
+$('#optEd').addEventListener('click',e=>{const l=e.target.closest('[data-k]');if(!l)return;const a=db.opts[l.dataset.k];if(e.target.closest('[data-d]'))a.splice(+e.target.closest('[data-d]').dataset.d,1);else if(e.target.closest('[data-a]'))a.push('');else return;save();renderMaster()});
+
+/* ---------- 6 運営依頼・精算 ---------- */
+const yen=v=>{const n=Math.round(+v||0);return(n<0?'−':'')+'¥'+Math.abs(n).toLocaleString('ja-JP')};
+const NOTES=['試合票は試合会場で作成して下さい。','運営費の残金を事務局（下記）へ振込みお願いします（振込手数料は会場持ちでお願いします）','成績表にも終了時間を入力してこのファイルとあわせて事務局までメールでお送りください。','朝、念のため各選手の試合点数確認お願いいたします。','会場費・運営費の領収書お願いいたします。','第1ゲームのみ5ショット練習','ＣＳは全員有効確認済みです。','会場の写真。参加者全員、入賞者の写真をお願いいたします。市や県の報告書に使います。'];
+const CAUTION=`運営担当者　様
+
+・欠席者が出た場合、全試合不戦敗（取組表は繰り上げて作成し直す。）
+　　試合15分に間に合わない場合、注意だけして下さい。
+　　試合開始に間に合わない場合、リーグ戦は理由にかかわらず全試合不戦敗
+　　（成績表は、背番号を繰り上げて作成し直して下さい。）
+・第1ゲームのみ、5ショット練習（大会によって3ショット、又は練習なし）。
+
+・選手は、携帯電話の音の出ないようにして下さい。
+★選手はレフリーまたは対戦相手以外のものと接触及び会話は禁止。
+・初球、裏突きは、相手選手がセットする。間違ってボールを触ってもペナルティなし
+・バンキングは、相手がワンクッションのあと、テーブルのセンターに達するまでに
+　　バンキングを行わない場合、そのバンキングは負けとなります。
+★得点はボールが当たってからコールして下さい。先取はしないで下さい。
+★モアのカウントは、得点のあとに3モア・2モア・1モア・一あがり等。
+　　モアのコールはそれぞれ1回のみにして下さい。
+★対戦票の記入は、ゲームセット後お願いします。
+★ミスキューは方向ミス（ジャンプ）は、ファール。玉の動きが自然なら少し音がしてもセーフ。
+・タッチ・場外ファールは、立直し自由。（3Cは所定の位置・その他の競技は初球）
+・玉違いは、最終ショットが無効、それ以前の点数は有効。
+　（ゲームセットの声がかかってからのクレームは、ゲームの終了が優先される。）
+・運営者・他の選手・観戦者は、玉違い・得点有無の判定ができない。
+・判定が難しい場合、最終的に突き手不利。抗議がある場合は運営責任者と協議する。
+・取組表に成績を記入し選手2人に確認のサインをお願いして下さい。
+・選手方は、成績発表までに成績表で確認をお願いいたします。
+　　表彰式終了時点で成績を確定いたします。
+★決勝の辞退は月曜２４時以降は欠席扱い（会費必要）とし繰上げは金曜２４時
+　　まで、それ以降繰上げしない。
+
+・運営の服装は全ての大会、ネクタイ着用
+・コーヒー等試合中に出さない。（開始時持って行くのはOK）
+・食事場所は気をつけてください。
+★朝9時に　　　　　に運営準備確認の電話をして下さい。
+・成績表・取組表は、事務局・運営者又は試合会場店舗が作成する。
+・試合終了時刻を成績表に記入し、事務局にメール（FAX）して下さい。
+・清算は会場費・運営費等の領収書と共に、キャロム事務局までお願いします。
+
+大会での運営の仕方
+・朝、整列＜開会宣言＞　｢第○回○○大会決勝を始めます｣
+・優勝杯返還、レプリカ贈呈（アマ選手権・球王戦）
+・試合方法・注意等発表（参加総人数、試合点数、予選通過人数　等）
+・賞典費の発表
+・試合開始（バンキング用意、開始）
+・試合終了
+・成績発表（予選通過者、次点、決勝会場）
+・表彰（決勝）
+・整列＜閉会宣言＞　｢第○回○○大会決勝を終了します｣
+
+（社）日本ビリヤード協会中部支部　ｷｬﾛﾑ事務局`;
+{const o=db.opts;o.operators=o.operators||['奥村'];o.kinds=o.kinds||['３C','ボークライン','四つ球'];o.feePrices=o.feePrices||['4500','4000','3000','2000'];o.venuePrices=o.venuePrices||['900','1000','1300'];o.opRates=o.opRates||['1000','500'];
+  o.incItems=o.incItems||['段位認定','広告料'];o.expItems=o.expItems||['賞典費','賞状・盾','振込手数料'];o.noteItems=o.noteItems||NOTES.slice();
+  db.contacts=db.contacts||[];
+  db.office=db.office||{name:'日本ビリヤード協会中部支部　キャロム大会事務局',bank:''};if(db.caution==null)db.caution=CAUTION}
+function ops(){if(!T.ops)T.ops={to:'',kind:/スリー|3C|３Ｃ/i.test(T.info.div)?'３C':'',fees:[{n:'',p:'4500'}],incs:[],vn:'',vp:'900',exps:[],start:'10:00',end:'',rate:'1000',prz:['1位','2位','3位','4位','3賞'].map(l=>({l,n:l==='3賞'?'':1,a:''})),notes:NOTES.slice(0,3),memo:''};return T.ops}
+function hoursOf(o){if(!o.start||!o.end)return 0;const m=t=>{const[h,mm]=t.split(':').map(Number);return h*60+mm};let d=m(o.end)-m(o.start);if(d<=0)return 0;return Math.min(10,Math.ceil(d/60))}
+function calc(o){const fee=o.fees.reduce((s,f)=>s+(+f.n||0)*(+f.p||0),0),inc=o.incs.reduce((s,x)=>s+(+x.a||0),0),venue=(+o.vn||0)*(+o.vp||0),exp=o.exps.reduce((s,x)=>s+(+x.a||0),0),h=hoursOf(o),op=h*(+o.rate||0);
+  const tin=fee+inc,tout=venue+exp+op;return{tin,tout,rest:tin-tout,venue,h,op,prz:o.prz.reduce((s,p)=>s+(+p.n||0)*(+p.a||0),0)}}
+function chipRow(el,key,val,pick){chips(el,key,val,pick)}
+function renderOps(){syncDerived();const o=ops();const I=T.info;
+  chipRow($('#o-to'),'operators',o.to,v=>{o.to=v;opsSave(1)});
+  chipRow($('#o-kind'),'kinds',o.kind,v=>{o.kind=v;opsSave(1)});
+    $('#o-fees').innerHTML=o.fees.map((f,i)=>`<div class="ln" data-a="fees" data-i="${i}"><b>会費</b><div class="in"><input class="n" data-k="n" value="${esc(f.n)}" inputmode="numeric" aria-label="人数">人 ×<div class="chips" data-chip="feePrices" data-k="p"></div>${i===0?`<button class="x" data-fill title="参加人数を入れる">参加人数</button>`:`<button class="x" data-del aria-label="行を消す">×</button>`}</div><span class="eq">${yen((+f.n||0)*(+f.p||0))}</span></div>`).join('');
+  $('#o-incs').innerHTML=o.incs.map((x,i)=>`<div class="ln" data-a="incs" data-i="${i}"><b>その他</b><div class="in"><div class="chips" data-chip="incItems" data-k="w"></div><input class="n" data-k="a" value="${esc(x.a)}" inputmode="numeric" aria-label="金額" placeholder="金額">円<button class="x" data-del aria-label="行を消す">×</button></div><span class="eq">${yen(x.a)}</span></div>`).join('');
+  $('#o-vlabel').textContent=`会場費（${o.kind||'種目'}）`;$('#o-vn').value=o.vn;chipRow($('#o-vp'),'venuePrices',o.vp,v=>{o.vp=v;opsSave(1)});
+  $('#o-exps').innerHTML=o.exps.map((x,i)=>`<div class="ln" data-a="exps" data-i="${i}"><b>その他</b><div class="in"><div class="chips" data-chip="expItems" data-k="w"></div><input class="n" data-k="a" value="${esc(x.a)}" inputmode="numeric" aria-label="金額" placeholder="金額">円<button class="x" data-del aria-label="行を消す">×</button></div><span class="eq">${yen(x.a)}</span></div>`).join('');
+  $('#o-start').value=o.start;$('#o-end').value=o.end;chipRow($('#o-rate'),'opRates',o.rate,v=>{o.rate=v;opsSave(1)});
+  $('#o-prz').innerHTML=o.prz.map((p,i)=>`<div class="ln" data-a="prz" data-i="${i}"><b><input data-k="l" value="${esc(p.l)}" aria-label="賞の名前" style="min-height:40px"></b><div class="in"><input class="n" data-k="n" value="${esc(p.n)}" inputmode="numeric" aria-label="人数">名 ×<input class="n" data-k="a" value="${esc(p.a)}" inputmode="numeric" aria-label="金額" placeholder="金額" style="width:7em">円<button class="x" data-del aria-label="行を消す">×</button></div><span class="eq">${yen((+p.n||0)*(+p.a||0))}</span></div>`).join('');
+  document.querySelectorAll('#p-ops [data-chip]').forEach(el=>{const ln=el.closest('[data-a]');const row=o[ln.dataset.a][+ln.dataset.i];const k=el.dataset.k;chips(el,el.dataset.chip,row[k],v=>{row[k]=v;opsSave(1)})});
+  $('#o-notes').innerHTML=db.opts.noteItems.filter(Boolean).map(n=>`<label><input type="checkbox" value="${esc(n)}"${o.notes.includes(n)?' checked':''}>${esc(n)}</label>`).join('');$('#o-memo').value=o.memo;
+  opsTotals()}
+function opsTotals(){const o=ops(),c=calc(o);$('#o-in').textContent=$('#o-in2').textContent=yen(c.tin);$('#o-out').textContent=$('#o-out2').textContent=yen(c.tout);$('#o-rest').textContent=yen(c.rest);
+  $('#o-v').textContent=yen(c.venue);$('#o-h').textContent=o.end?`${c.h}h`:'—h';$('#o-op').textContent=yen(c.op);$('#o-przT').textContent=yen(c.prz);
+  renderMail();const d=opsSvg();$('#o-prev').innerHTML=d.str.replace('<svg ',`<svg style="width:100%;max-width:${d.w}px;height:auto" `)}
+function opsSave(full){save();full?renderOps():opsTotals()}
+$('#p-ops').addEventListener('input',e=>{const t=e.target;const o=ops();const ln=t.closest('[data-a]');
+  if(ln&&t.dataset.k){const row=o[ln.dataset.a][+ln.dataset.i];row[t.dataset.k]=t.dataset.k==='l'?t.value:nk(t.value);const eq=ln.querySelector('.eq');if(eq){const a=ln.dataset.a;eq.textContent=yen(a==='fees'?(+row.n||0)*(+row.p||0):a==='prz'?(+row.n||0)*(+row.a||0):row.a)}opsSave(0);return}
+  if(t.id==='o-vn'){o.vn=nk(t.value);opsSave(0)}else if(t.id==='o-start'||t.id==='o-end'){o[t.id.slice(2)]=t.value;opsSave(0)}else if(t.id==='o-memo'){o.memo=t.value;opsSave(0)}
+  else if(t.type==='checkbox'){o.notes=[...document.querySelectorAll('#o-notes input:checked')].map(x=>x.value);opsSave(0)}});
+$('#p-ops').addEventListener('click',e=>{const o=ops();const ln=e.target.closest('[data-a]');
+  if(ln&&e.target.closest('[data-del]')){o[ln.dataset.a].splice(+ln.dataset.i,1);opsSave(1);return}
+  if(ln&&e.target.closest('[data-fill]')){o.fees[0].n=String((+T.n||(T.entry?T.entry.players.length:0)));opsSave(1);return}});
+$('#o-feeAdd').onclick=()=>{ops().fees.push({n:'',p:db.opts.feePrices[0]||''});opsSave(1)};
+$('#o-incAdd').onclick=()=>{ops().incs.push({w:db.opts.incItems[0]||'',a:''});opsSave(1)};
+$('#o-expAdd').onclick=()=>{ops().exps.push({w:db.opts.expItems[0]||'',a:''});opsSave(1)};
+$('#o-przAdd').onclick=()=>{ops().prz.push({l:'',n:1,a:''});opsSave(1)};
+
+function opsLines(){const o=ops(),c=calc(o),I=T.info;const L=[];
+  o.fees.forEach(f=>L.push(['収入','会費',`${f.n||''}人 × ${yen(f.p)}`,(+f.n||0)*(+f.p||0)]));
+  o.incs.forEach(x=>L.push(['収入',x.w||'その他','',+x.a||0]));
+  const E=[['支出',`会場費（${o.kind||''}）`,`${o.vn||''}人/G × ${yen(o.vp)}`,c.venue]];o.exps.forEach(x=>E.push(['支出',x.w||'その他','',+x.a||0]));
+  E.push(['支出','運営費',`${o.end?c.h:''}h × ${yen(o.rate)}（${o.start||'10:00'}〜${o.end||'　:　'}）`,c.op]);return{L,E,c,o,I}}
+function opsSvg(){const{L,E,c,o,I}=opsLines();const W=720,x0=36;let y=44,s='';
+  s+=`<text x="${x0}" y="${y}" class="h1">${esc(o.to?o.to+'様':'運営担当者様')}${o.kind?'（'+esc(o.kind)+'）':''}</text><text x="${W-x0}" y="${y}" text-anchor="end" class="h2">${esc(fmtDate(I.date))}</text>`;y+=28;
+  s+=`<text x="${x0}" y="${y}" class="n">${esc(I.title)}　大会運営お願いします</text>`;y+=16;if(I.venue){y+=4;s+=`<text x="${x0}" y="${y+4}" class="h2">会場：${esc(I.venue)}　エントリー${(+T.n||(T.entry?T.entry.players.length:0))}名</text>`;y+=10}
+  const sec=(name,rows,tot,tl)=>{y+=28;s+=`<rect x="${x0}" y="${y-16}" width="5" height="20" fill="#0c5a3a"/><text x="${x0+12}" y="${y}" class="sec">${name}</text>`;y+=10;
+    rows.forEach(r=>{y+=26;s+=`<text x="${x0+12}" y="${y}" class="n">${esc(r[1])}</text><text x="${x0+190}" y="${y}" class="h2">${esc(r[2])}</text><text x="${W-x0}" y="${y}" text-anchor="end" class="n">${yen(r[3])}</text><line x1="${x0}" y1="${y+8}" x2="${W-x0}" y2="${y+8}" stroke="#ddd"/>`});
+    y+=28;s+=`<text x="${W-x0-150}" y="${y}" class="sec">${tl}</text><text x="${W-x0}" y="${y}" text-anchor="end" class="sec">${yen(tot)}</text>`};
+  sec('収入',L,c.tin,'収入合計：');sec('支出',E,c.tout,'支出合計：');y+=10;s+=`<text x="${x0+12}" y="${y+8}" class="d">運営費は${esc(o.start||'10:00')}から1時間単位切り上げ・10時間打ち切り</text>`;
+  y+=46;s+=`<rect x="${W-x0-300}" y="${y-28}" width="300" height="42" fill="#fff2b8" stroke="#2d3a33"/><text x="${W-x0-288}" y="${y}" class="sec">差引残金 ＝</text><text x="${W-x0-12}" y="${y}" text-anchor="end" class="h1">${yen(c.rest)}</text>`;
+  y+=40;s+=`<rect x="${x0}" y="${y-16}" width="5" height="20" fill="#0c5a3a"/><text x="${x0+12}" y="${y}" class="sec">賞典内訳</text>`;y+=6;
+  o.prz.forEach(p=>{y+=24;s+=`<text x="${x0+12}" y="${y}" class="n">${esc(p.l)}</text><text x="${x0+190}" y="${y}" class="h2">${esc(p.n||'')}名 × ${p.a?yen(p.a):''}</text><text x="${W-x0}" y="${y}" text-anchor="end" class="n">${yen((+p.n||0)*(+p.a||0))}</text>`});
+  y+=26;s+=`<text x="${W-x0-150}" y="${y}" class="sec">合計</text><text x="${W-x0}" y="${y}" text-anchor="end" class="sec">${yen(c.prz)}</text>`;
+  const notes=[...o.notes,...(o.memo||'').split('\n').map(t=>t.trim()).filter(Boolean)];y+=20;
+  notes.forEach(n=>{y+=22;s+=`<text x="${x0}" y="${y}" class="n">＊ ${esc(n)}</text>`});
+  y+=36;s+=`<text x="${x0}" y="${y}" class="n">${esc(db.office.name)}</text>`;
+  if(db.office.bank){y+=28;s+=`<text x="${x0}" y="${y}" class="sec">■残金振込先</text>`;db.office.bank.split('\n').forEach(l=>{y+=22;s+=`<text x="${x0}" y="${y}" class="n">${esc(l)}</text>`})}
+  y+=30;return{str:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${y}" viewBox="0 0 ${W} ${y}"><rect width="100%" height="100%" fill="#fff"/>${SVGCSS}${s}</svg>`,w:W,h:y}}
+function textSvg(txt){const L=txt.split('\n');const W=760,y0=40,lh=24;const h=y0+L.length*lh+30;
+  return{str:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${h}" viewBox="0 0 ${W} ${h}"><rect width="100%" height="100%" fill="#fff"/>${SVGCSS}${L.map((l,i)=>`<text x="36" y="${y0+i*lh}" class="${/^★/.test(l)?'q':'n'}">${esc(l)}</text>`).join('')}</svg>`,w:W,h}}
+
+/* PDF・メール */
+function canvasOf(d){return new Promise((ok,ng)=>{const img=new Image();const url=URL.createObjectURL(new Blob([d.str],{type:'image/svg+xml'}));img.onload=()=>{const sc=2;const c=document.createElement('canvas');c.width=d.w*sc;c.height=d.h*sc;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.scale(sc,sc);x.drawImage(img,0,0);URL.revokeObjectURL(url);ok(c)};img.onerror=ng;img.src=url})}
+function addPages(pdf,c,first){const PW=210,PH=297,M=10,W=PW-M*2;const pxPerMm=c.width/W;const pageH=Math.floor((PH-M*2)*pxPerMm);
+  for(let y=0,i=0;y<c.height;y+=pageH,i++){const h=Math.min(pageH,c.height-y);const part=document.createElement('canvas');part.width=c.width;part.height=h;part.getContext('2d').drawImage(c,0,y,c.width,h,0,0,c.width,h);
+    if(!(first&&i===0))pdf.addPage();pdf.addImage(part.toDataURL('image/jpeg',0.92),'JPEG',M,M,W,h/pxPerMm)}}
+function pdfName(){return `${(T.info.title||'大会').replace(/[^\p{L}\p{N} _.-]/gu,'')}運営依頼書.pdf`}
+async function makePdf(){if(!window.jspdf){toast('PDF機能を準備中です。少し待ってもう一度');return null}
+  const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});addPages(pdf,await canvasOf(opsSvg()),true);
+  if($('#m-cau').checked&&db.caution)addPages(pdf,await canvasOf(textSvg(db.caution)),false);return pdf.output('blob')}
+function mailText(){const o=ops(),c=calc(o),I=T.info;const sub=`${I.title}　運営依頼書`;
+  const tos=db.contacts.filter(c=>mailMap(o)[c.email]==='to');const greet=tos.length===1?`${tos[0].name}　${tos[0].person?tos[0].person+'様':'御中'}`:(o.to?o.to+'様':'運営担当者様');
+  const body=`${greet}\n\nお疲れさまです。\n${fmtDate(I.date)||''}　${I.title}${I.venue?'（会場：'+I.venue+'）':''}の運営をお願いいたします。\n運営依頼書をPDFで添付しますのでご確認ください。\n\n収入合計　${yen(c.tin)}\n支出合計　${yen(c.tout)}\n差引残金　${yen(c.rest)}\n\n大会後、終了時間を記入のうえ事務局までお送りください。\nよろしくお願いいたします。\n\n${db.office.name}`;return{sub,body}}
+const KINDS=[['to','宛先'],['cc','CC'],['bcc','BCC']];
+function mailMap(o){if(!o.mail){o.mail={};(o.mailTo||[]).forEach(e=>o.mail[e]='to');delete o.mailTo}return o.mail}
+function renderMail(){const o=ops();const M=mailMap(o);const C=db.contacts;
+  $('#m-to').innerHTML=C.length?KINDS.map(([k,l])=>{const names=C.filter(c=>M[c.email]===k).map(c=>c.name);return `<div class="ln" style="grid-template-columns:4em minmax(0,1fr)"><b>${l}</b><div><button class="fld" type="button" data-kind="${k}">${names.length?esc(names.join('、')):'<span class="ph">選んでください（複数可）</span>'}<span class="cv">▾</span></button></div></div>`}).join(''):'<span class="note" style="margin:0">送り先がまだありません。右上の「メール名簿を開く」から登録してください。</span>';
+  const pick=k=>C.filter(c=>M[c.email]===k).map(c=>c.email);const to=pick('to'),cc=pick('cc'),bcc=pick('bcc');const{sub,body}=mailText();
+  const q=[cc.length&&'cc='+cc.map(encodeURIComponent).join(','),bcc.length&&'bcc='+bcc.map(encodeURIComponent).join(','),'subject='+encodeURIComponent(sub),'body='+encodeURIComponent(body)].filter(Boolean).join('&');
+  const n=to.length+cc.length+bcc.length;
+  $('#m-link').innerHTML=n?`<a class="mlink" href="mailto:${to.map(encodeURIComponent).join(',')}?${q}"><button tabindex="-1">② メールを開く（${n}件）</button></a>`:`<span class="note" style="margin:0">送り先を選ぶと「② メールを開く」が出ます</span>`;
+  $('#m-list').innerHTML=[['宛先',to],['CC',cc],['BCC',bcc]].filter(x=>x[1].length).map(([l,a])=>`${l}：${esc(a.join(', '))}`).join('<br>')}
+
+$('#pk').addEventListener('click',e=>{if(e.target.id==='pk'){closePicker();return}const b=e.target.closest('#pkL [data-i]');if(!b||!PK)return;const o=PK.options()[+b.dataset.i];PK.onPick(o.v);if(PK&&PK.multi)renderPicker()});
+$('#pkDone').onclick=()=>closePicker();
+$('#pkAdd').onclick=()=>{const v=$('#pkIn').value.trim();if(!v||!PK)return;const l=db.opts[PK.addKey];if(!l.includes(v))l.push(v);save();$('#pkIn').value='';PK.onPick(v);if(PK&&PK.multi)renderPicker()};
+$('#pkIn').onkeydown=e=>{if(e.key==='Enter')$('#pkAdd').click()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&PK)closePicker()});
+
+/* 年間スケジュール（中部支部キャロム予定表）から大会を選ぶ。予定表 2026年・2027年（案）の写し：2026-12-09時点 */
+const SCHED=[{"d": "2026-01-11", "k": "64", "n": "中部スリークッション選手権大会", "v": "Dr.CAROM"}, {"d": "2026-01-18", "k": "64", "n": "中部スリークッション選手権大会 決勝", "v": "JIN"}, {"d": "2026-02-08", "k": "54", "n": "中部アマ四ッ球選手権大会", "v": "いぐち"}, {"d": "2026-02-15", "k": "54", "n": "中部アマ四ッ球選手権大会 決勝", "v": "Dr.CAROM"}, {"d": "2026-02-22", "k": "58", "n": "中部スリークッション短距離杯争奪戦", "v": "JIN"}, {"d": "2026-04-12", "k": "21", "n": "中部クラス別球王戦（スリークッション A級・B級）", "v": "REST"}, {"d": "2026-04-12", "k": "", "n": "中部クラス別球王戦（カードル A・B・C級）", "v": "いぐち"}, {"d": "2026-04-19", "k": "27", "n": "中部バンド選手権大会", "v": "Dr.CAROM"}, {"d": "2026-04-26", "k": "27", "n": "中部バンド選手権大会 決勝", "v": "いぐち"}, {"d": "2026-05-31", "k": "61", "n": "中部アマスリークッション選手権大会", "v": "Dr.CAROM"}, {"d": "2026-06-07", "k": "61", "n": "中部アマスリークッション選手権大会 決勝", "v": "JIN"}, {"d": "2026-06-14", "k": "24", "n": "中部スリークッションフェスティバル", "v": "コメット"}, {"d": "2026-06-21", "k": "54", "n": "中部カードル47/2選手権大会", "v": "Dr.CAROM"}, {"d": "2026-06-28", "k": "54", "n": "中部カードル47/2選手権大会 決勝", "v": "いぐち"}, {"d": "2026-07-12", "k": "5", "n": "中部スリークッション短距離オープン", "v": "JIN"}, {"d": "2026-07-26", "k": "54", "n": "中部アマカードル42/2選手権大会", "v": "いぐち"}, {"d": "2026-08-02", "k": "54", "n": "中部アマカードル42/2選手権大会 決勝", "v": "Dr.CAROM"}, {"d": "2026-08-23", "k": "20", "n": "中部バンドフェスティバル", "v": "いぐち"}, {"d": "2026-09-06", "k": "6", "n": "中部スリークッションエニエニ戦ペアマッチ", "v": "REST"}, {"d": "2026-09-13", "k": "57", "n": "全日本カードル47/2選手権大会", "v": "いぐち"}, {"d": "2026-09-20", "k": "12", "n": "中部アマバンド選手権大会", "v": "Dr.CAROM"}, {"d": "2026-09-27", "k": "12", "n": "中部アマバンド選手権大会 決勝", "v": "いぐち"}, {"d": "2026-10-25", "k": "68", "n": "名古屋まつりアマ競技大会（スリークッションの部）", "v": "JIN"}, {"d": "2026-11-22", "k": "4", "n": "スリークッションセントラルカップ", "v": "Dr.CAROM"}, {"d": "2026-11-29", "k": "", "n": "カードル42/2セントラルカップ", "v": "Dr.CAROM"}, {"d": "2026-12-06", "k": "14", "n": "全日本アマバンド選手権大会", "v": "いぐち"}, {"d": "2026-12-20", "k": "23", "n": "中部スリークッションクリスマスカップ", "v": "Dr.CAROM"}, {"d": "2027-01-10", "k": "65", "n": "中部スリークッション選手権大会", "v": "Dr.CAROM"}, {"d": "2027-01-17", "k": "65", "n": "中部スリークッション選手権大会 決勝", "v": "JIN"}, {"d": "2027-02-07", "k": "55", "n": "中部アマ四ッ球選手権大会", "v": "いぐち"}, {"d": "2027-02-14", "k": "55", "n": "中部アマ四ッ球選手権大会 決勝", "v": "Dr.CAROM"}, {"d": "2027-02-21", "k": "59", "n": "中部スリークッション短距離杯争奪戦", "v": "JIN"}, {"d": "2027-04-11", "k": "22", "n": "中部クラス別球王戦（スリークッション A級・B級）", "v": "REST"}, {"d": "2027-04-11", "k": "", "n": "中部クラス別球王戦（カードル A・B・C級）", "v": "いぐち"}, {"d": "2027-04-18", "k": "28", "n": "中部バンド選手権大会", "v": "Dr.CAROM"}, {"d": "2027-04-25", "k": "28", "n": "中部バンド選手権大会 決勝", "v": "いぐち"}, {"d": "2027-05-30", "k": "62", "n": "中部アマスリークッション選手権大会", "v": "Dr.CAROM"}, {"d": "2027-06-06", "k": "62", "n": "中部アマスリークッション選手権大会 決勝", "v": "JIN"}, {"d": "2027-06-13", "k": "25", "n": "中部スリークッションフェスティバル", "v": "コメット"}, {"d": "2027-06-20", "k": "55", "n": "中部カードル47/2選手権大会", "v": "Dr.CAROM"}, {"d": "2027-06-27", "k": "55", "n": "中部カードル47/2選手権大会 決勝", "v": "いぐち"}, {"d": "2027-07-11", "k": "6", "n": "中部スリークッション短距離オープン", "v": "JIN"}, {"d": "2027-07-25", "k": "55", "n": "中部アマカードル42/2選手権大会", "v": "いぐち"}, {"d": "2027-08-01", "k": "55", "n": "中部アマカードル42/2選手権大会 決勝", "v": "Dr.CAROM"}, {"d": "2027-08-22", "k": "21", "n": "中部バンドフェスティバル", "v": "いぐち"}, {"d": "2027-09-05", "k": "7", "n": "中部スリークッションエニエニ戦ペアマッチ", "v": "REST"}, {"d": "2027-09-12", "k": "58", "n": "全日本カードル47/2選手権大会", "v": "いぐち"}, {"d": "2027-09-26", "k": "13", "n": "中部アマバンド選手権大会", "v": "いぐち"}, {"d": "2027-10-03", "k": "13", "n": "中部アマバンド選手権大会 決勝", "v": "Dr.CAROM"}, {"d": "2027-10-24", "k": "69", "n": "名古屋まつりアマ競技大会（スリークッションの部）", "v": "JIN"}, {"d": "2027-11-21", "k": "5", "n": "スリークッションセントラルカップ", "v": "Dr.CAROM"}, {"d": "2027-11-28", "k": "", "n": "カードル42/2セントラルカップ", "v": "Dr.CAROM"}, {"d": "2027-12-05", "k": "15", "n": "全日本アマバンド選手権大会", "v": "いぐち"}, {"d": "2027-12-19", "k": "24", "n": "中部スリークッションクリスマスカップ", "v": "Dr.CAROM"}];
+const SCHED_AT='2026年12月9日';
+function kindOf(n){return /スリークッション/.test(n)?'３C':/四ッ球|四つ球/.test(n)?'四つ球':/カードル/.test(n)?'カードル':/バンド/.test(n)?'バンド':''}
+function optPick(key,v){if(!v)return'';const l=db.opts[key];const hit=l.find(x=>nk(x)===nk(v));if(hit)return hit;l.push(v);return v}
+$('#schNote').textContent=`予定表（${SCHED_AT}時点）の大会を選ぶと、大会名・回・日付・会場・種目が入ります`;
+$('#schPick').onclick=()=>{const today=new Date();const ymd=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  const list=SCHED.map((e,i)=>({v:String(i),label:`${e.d.replace(/-/g,'/').replace(/\/0/g,'/')}　${e.k?'第'+e.k+'回 ':''}${e.n}　${e.v}`}));
+  const curI=SCHED.findIndex(e=>e.d===T.info.date&&nk(e.n)===nk(T.info.series));
+  openPicker({title:'年間スケジュールから選ぶ',options:()=>list,value:curI>=0?String(curI):'',scrollTo:Math.max(0,SCHED.findIndex(e=>e.d>=ymd)),onPick:v=>{closePicker();const e=SCHED[+v];
+    T.info.series=e.n;T.info.kai=e.k?+e.k:(nextKai(e.n)||1);T.info.date=e.d;T.info.venue=optPick('venues',e.v);
+    const o=ops();const k=kindOf(e.n);if(k)o.kind=optPick('kinds',k);save();renderAll();toast('予定表から入れました')}})};
+
+/* ===== エントリー・組分け ===== */
+db.players=db.players||[];
+function ent(){if(!T.entry){const h=db.hc.find(h=>(T.info.series||'').includes(h.name));T.entry={groups:1,venues:{},players:[],mail:null,bcc:false,pct:h?'table:'+h.id:''}}return T.entry}
+let eStoreV='';
+function rosterFind(name){return db.players.find(p=>nk(p.name)===nk(name))}
+function rosterPut(p){const r=rosterFind(p.name);if(r)Object.assign(r,{cs:p.cs||r.cs,pt:p.pt!==''?p.pt:r.pt,store:p.store||r.store});else db.players.push({name:p.name,cs:p.cs,pt:p.pt,store:p.store})}
+function storeNames(){const a=[];db.contacts.forEach(c=>{if(c.name&&!a.includes(c.name))a.push(c.name)});db.players.forEach(p=>{if(p.store&&!a.some(x=>nk(x)===nk(p.store)))a.push(p.store)});return a}
+function renderStorePick(){$('#eStore').innerHTML=`<button class="fld" type="button">${eStoreV?esc(eStoreV):'<span class="ph">選んでください</span>'}<span class="cv">▾</span></button>`}
+$('#eStore').onclick=()=>{const L=storeNames();openPicker({title:'所属店',options:()=>L.map(v=>({v,label:v})),value:eStoreV,addKey:'__stores',onPick:v=>{closePicker();eStoreV=v;renderStorePick()}})};
+db.opts.__stores=db.opts.__stores||[];db.opts.pcts=db.opts.pcts||['30','35','40','45','50','60','70','80','100'];
+db.hc=db.hc||[{id:'h1',name:'短距離オープン',rows:[{min:30,max:'',score:'10'},{min:25,max:29,score:'9'},{min:20,max:24,score:'7'},{min:15,max:19,score:'5'},{min:11,max:14,score:'3'},{min:'',max:10,score:'3aa'}],special:[{label:'JPBF所属3Cプレイヤー',score:'13'},{label:'アマタイトルホルダー',score:'12'}]}];
+const hcOf=E=>String(E.pct||'').startsWith('table:')?db.hc.find(h=>h.id===E.pct.slice(6)):null;
+const scoreOf=p=>{const E=ent();if(p.manual)return p.score;const H=hcOf(E);
+  if(H){if(p.sp){const sp=H.special.find(x=>x.label===p.sp);if(sp)return sp.score}if(p.pt===''||p.pt==null)return'';const v=+p.pt;const r=H.rows.find(r=>(r.min===''||r.min==null||v>=+r.min)&&(r.max===''||r.max==null||v<=+r.max));return r?String(r.score):''}
+  const pc=+E.pct;if(!pc||p.pt===''||p.pt==null)return p.score||'';return String(Math.ceil((+p.pt)*pc/100-1e-9))};
+function renderEntry(){syncDerived();const E=ent(),I=T.info;
+  $('#eHead').textContent=`${I.title}　${fmtDate(I.date)||'日付未定'}　会場：${I.venue||'未定'}`;
+  renderStorePick();$('#eRoster').innerHTML=db.players.map(p=>`<option value="${esc(p.name)}">${esc(p.store)}　${esc(p.cs)}</option>`).join('');
+  $('#gN').textContent=E.groups;$('#ePct').innerHTML=`<button class="fld" type="button" style="max-width:260px">${hcOf(E)?'ハンディ表：'+esc(hcOf(E).name):E.pct?esc(E.pct)+'%':'<span class="ph">手入力</span>'}<span class="cv">▾</span></button>`;$('#eCount').textContent=E.players.length;
+  const H=hcOf(E);$('#ePctT').textContent=H?'':'（切り上げ）';let h='';for(let g=1;g<=E.groups;g++){const ps=E.players.filter(p=>p.g===g);const v=E.venues[g]||I.venue||'';
+    h+=`<div class="gh"><b>予選${g}組（${ps.length}名）</b><span class="note" style="margin:0">会場</span><div data-gv="${g}"><button class="fld" type="button">${v?esc(v):'<span class="ph">選んでください</span>'}<span class="cv">▾</span></button></div></div>
+    <div class="scroll"><table class="et"><thead><tr><th></th><th>CS No.</th><th>持点</th><th>試合点</th>${H?'<th>区分</th>':''}<th>名前</th><th>所属店</th><th>CS確認</th><th>組</th><th></th></tr></thead><tbody>${ps.map((p,i)=>`<tr data-id="${esc(p.id)}"><td>${i+1}</td><td>${esc(p.cs)}</td><td>${esc(p.pt)}</td><td><input class="sc" data-k="score" value="${esc(scoreOf(p))}" aria-label="試合点" title="${p.manual?'手で直した点数（空にすると自動に戻ります）':'持点から自動計算'}" style="${p.manual?'font-weight:700':''}"></td>${H?`<td><select data-k="sp" aria-label="区分" style="max-width:9em"><option value="">持点どおり</option>${H.special.map(x=>`<option${x.label===p.sp?' selected':''}>${esc(x.label)}</option>`).join('')}</select></td>`:''}<td>${esc(p.name)}</td><td>${esc(p.store)}</td><td><button class="ok" data-ok aria-pressed="${!!p.ok}">${p.ok?'OK':'未確認'}</button></td><td><select data-k="g" aria-label="組">${Array.from({length:E.groups},(_,k)=>`<option value="${k+1}"${p.g===k+1?' selected':''}>${k+1}組</option>`).join('')}</select></td><td><button class="x" data-del aria-label="外す">×</button></td></tr>`).join('')||'<tr><td colspan="10" class="note">まだいません</td></tr>'}</tbody></table></div>`}
+  $('#eGroups').innerHTML=h;
+  const M=E.mail||(E.mail=db.contacts.map(c=>c.email));const names=db.contacts.filter(c=>M.includes(c.email)).map(c=>c.name);
+  $('#eTo').innerHTML=names.length?esc(names.join('、'))+'<span class="cv">▾</span>':'<span class="ph">選んでください</span><span class="cv">▾</span>';$('#eBcc').checked=!!E.bcc;
+  const to=db.contacts.filter(c=>M.includes(c.email)).map(c=>c.email),{sub,body}=entryMail();
+  $('#eLink').innerHTML=to.length?`<a class="mlink" href="mailto:${E.bcc?'':to.map(encodeURIComponent).join(',')}?${E.bcc?'bcc='+to.map(encodeURIComponent).join(',')+'&':''}subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}"><button tabindex="-1">② メールを開く（${to.length}件）</button></a>`:'';
+  const pg=entryPages();$('#ePrev').innerHTML=pg.map(d=>d.str.replace('<svg ',`<svg style="width:100%;max-width:${d.w}px;height:auto;margin-bottom:8px" `)).join('')}
+function addEntry(p){const E=ent();if(!p.name)return false;if(E.players.some(x=>nk(x.name)===nk(p.name))){toast(`${p.name}さんはもう入っています`);return false}
+  const cnt=g=>E.players.filter(x=>x.g===g).length;let g=1;for(let k=2;k<=E.groups;k++)if(cnt(k)<cnt(g))g=k;
+  E.players.push({id:uid(),name:p.name,cs:p.cs,pt:p.pt,store:p.store,score:'',ok:false,g});rosterPut(p);return true}
+$('#eName').addEventListener('change',e=>{const r=rosterFind(e.target.value);if(r){$('#eCs').value=r.cs||'';$('#ePt').value=r.pt??'';if(r.store){eStoreV=r.store;renderStorePick()}}});
+$('#eAdd').onclick=()=>{const p={name:$('#eName').value.trim(),cs:nk($('#eCs').value),pt:$('#ePt').value===''?'':+nk($('#ePt').value)||0,store:eStoreV};if(!p.name){toast('名前を入れてください');return}
+  if(addEntry(p)){['#eName','#eCs','#ePt'].forEach(x=>$(x).value='');save();renderEntry();$('#eName').focus()}};
+$('#ePasteAdd').onclick=()=>{let n=0;$('#ePaste').value.split(/\n/).forEach(l=>{const t=nk(l);if(!t)return;const cs=(t.match(/\d{6,}/)||[''])[0];const rest=t.replace(cs,' ');const pt=(rest.match(/(?:^|\s)(\d{1,3})(?:点)?(?=\s|$)/)||['',''])[1];
+    const name=rest.replace(/(?:^|\s)\d{1,3}点?(?=\s|$)/g,' ').replace(/持ち?点|CS(No\.?)?|[:：,、]/gi,' ').replace(/\s+/g,' ').trim();if(!name)return;const r=rosterFind(name);
+    if(addEntry({name,cs:cs||(r&&r.cs)||'',pt:pt!==''?+pt:(r?r.pt:''),store:eStoreV||(r&&r.store)||''}))n++});$('#ePaste').value='';save();renderEntry();toast(`${n}名を追加しました`)};
+
+function renderHc(){$('#hcEd').innerHTML=db.hc.map((h,hi)=>`<div data-h="${hi}" style="border-top:1px solid var(--line);padding:12px 0">
+  <div class="row"><input data-f="name" value="${esc(h.name)}" aria-label="表の名前" style="flex:1;min-width:160px;font-weight:700"><button data-hdel>表を消す</button></div>
+  <div class="note" style="margin:10px 0 4px">持点の範囲 → 試合点（空欄は上限・下限なし）</div>
+  ${h.rows.map((r,ri)=>`<div class="row" data-r="${ri}" style="margin-bottom:6px"><input data-f="min" value="${esc(r.min)}" inputmode="numeric" aria-label="下限" style="width:5em">〜<input data-f="max" value="${esc(r.max)}" inputmode="numeric" aria-label="上限" style="width:5em">点 →<input data-f="score" value="${esc(r.score)}" aria-label="試合点" style="width:6em"><button data-rdel aria-label="行を消す">×</button></div>`).join('')}
+  <button data-radd>＋ 範囲の行</button>
+  <div class="note" style="margin:12px 0 4px">区分（持点に関係なく決まる点数）</div>
+  ${h.special.map((x,xi)=>`<div class="row" data-x="${xi}" style="margin-bottom:6px"><input data-f="label" value="${esc(x.label)}" aria-label="区分" style="flex:1;min-width:160px">→<input data-f="score" value="${esc(x.score)}" aria-label="試合点" style="width:6em"><button data-xdel aria-label="行を消す">×</button></div>`).join('')}
+  <button data-xadd>＋ 区分の行</button></div>`).join('')}
+$('#hcEd').addEventListener('change',e=>{const f=e.target.dataset.f;if(!f)return;const h=db.hc[+e.target.closest('[data-h]').dataset.h];const r=e.target.closest('[data-r]'),x=e.target.closest('[data-x]');const v=e.target.value.trim();
+  if(r)h.rows[+r.dataset.r][f]=f==='score'?v:(v===''?'':+nk(v));else if(x)h.special[+x.dataset.x][f]=v;else h[f]=v;save()});
+$('#hcEd').addEventListener('click',e=>{const hd=e.target.closest('[data-h]');if(!hd)return;const h=db.hc[+hd.dataset.h];
+  if(e.target.closest('[data-rdel]'))h.rows.splice(+e.target.closest('[data-r]').dataset.r,1);else if(e.target.closest('[data-xdel]'))h.special.splice(+e.target.closest('[data-x]').dataset.x,1);
+  else if(e.target.closest('[data-radd]'))h.rows.push({min:'',max:'',score:''});else if(e.target.closest('[data-xadd]'))h.special.push({label:'',score:''});
+  else if(e.target.closest('[data-hdel]')){if(e.target.dataset.arm){db.hc.splice(+hd.dataset.h,1)}else{e.target.dataset.arm=1;e.target.textContent='本当に消す？';return}}else return;save();renderHc()});
+$('#hcNew').onclick=()=>{db.hc.push({id:'h'+uid(),name:'新しいハンディ表',rows:[{min:'',max:'',score:''}],special:[]});save();renderHc()};
+$('#ePct').onclick=()=>{const E=ent();openPicker({title:'試合点の決め方',options:()=>[{v:'',label:'使わない（手入力）'},...db.hc.map(h=>({v:'table:'+h.id,label:'ハンディ表：'+h.name})),...db.opts.pcts.filter(Boolean).map(v=>({v,label:v+'%'}))],value:E.pct||'',addKey:'pcts',onPick:v=>{closePicker();E.pct=String(v).startsWith('table:')?v:String(v).replace(/[%％\s]/g,'');save();renderEntry()}})};
+$('#gM').onclick=()=>{const E=ent();if(E.groups<=1)return;E.groups--;E.players.forEach(p=>{if(p.g>E.groups)p.g=E.groups});save();renderEntry()};
+$('#gP').onclick=()=>{ent().groups++;save();renderEntry()};
+$('#gAuto').onclick=()=>{const E=ent(),G=E.groups,ps=E.players.slice().sort((a,b)=>(+b.pt||0)-(+a.pt||0));ps.forEach((p,i)=>{const r=Math.floor(i/G),c=i%G;p.g=(r%2?G-1-c:c)+1});
+  const cost=()=>{let c=0;for(let g=1;g<=G;g++){const m={};E.players.filter(p=>p.g===g).forEach(p=>{const k=nk(p.store);if(k){m[k]=(m[k]||0)+1}});Object.values(m).forEach(v=>c+=v*(v-1)/2)}return c};
+  let best=cost();for(let t=0;t<3000&&best>0;t++){const a=ps[Math.floor(Math.random()*ps.length)],b=ps[Math.floor(Math.random()*ps.length)];if(a.g===b.g||Math.abs((+a.pt||0)-(+b.pt||0))>3)continue;[a.g,b.g]=[b.g,a.g];const c=cost();if(c<=best)best=c;else[a.g,b.g]=[b.g,a.g]}
+  E.players.sort((a,b)=>a.g-b.g||(+b.pt||0)-(+a.pt||0));save();renderEntry();toast('組分けしました')};
+$('#eGroups').addEventListener('click',e=>{const E=ent();const gv=e.target.closest('[data-gv]');if(gv){const g=+gv.dataset.gv;openPicker({title:`予選${g}組の会場`,options:()=>db.opts.venues.filter(Boolean).map(v=>({v,label:v})),value:E.venues[g]||T.info.venue,addKey:'venues',onPick:v=>{closePicker();E.venues[g]=v;save();renderEntry()}});return}
+  const tr=e.target.closest('tr[data-id]');if(!tr)return;const p=E.players.find(x=>x.id===tr.dataset.id);
+  if(e.target.closest('[data-ok]')){p.ok=!p.ok;save();renderEntry()}else if(e.target.closest('[data-del]')){E.players=E.players.filter(x=>x!==p);save();renderEntry()}});
+$('#eGroups').addEventListener('change',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const p=ent().players.find(x=>x.id===tr.dataset.id);const k=e.target.dataset.k;if(k==='g'){p.g=+e.target.value;save();renderEntry()}else if(k==='sp'){p.sp=e.target.value;save();renderEntry()}else if(k==='score'){const v=e.target.value.trim();if(v===''){p.manual=false;p.score=''}else if(v!==scoreOf({...p,manual:false})){p.manual=true;p.score=v}save();renderEntry()}});
+$('#eTo').onclick=()=>{const E=ent();openPicker({title:'送り先（複数選べます）',multi:true,options:()=>db.contacts.map(c=>({v:c.email,label:c.person?`${c.name}（${c.person}）`:c.name})),value:()=>E.mail,onPick:em=>{E.mail=E.mail.includes(em)?E.mail.filter(x=>x!==em):[...E.mail,em];save()},onClose:()=>renderEntry()})};
+$('#eBcc').onchange=e=>{ent().bcc=e.target.checked;save();renderEntry()};
+function entryMail(){const E=ent(),I=T.info;const sub=`${I.title}　組み合わせ（エントリーリスト）`;
+  const body=`各店舗　ご担当者様\n\nお疲れさまです。\n${fmtDate(I.date)||''}　${I.title}のエントリーを集計しました。\n参加 ${E.players.length}名（予選${E.groups}組）\n組み合わせ表をPDFで添付しますのでご確認ください。\n\n間違いがありましたら早急にご連絡ください。\n\n${db.office.name}`;return{sub,body}}
+$('#eCopy').onclick=async()=>{const{sub,body}=entryMail();try{await navigator.clipboard.writeText(`件名：${sub}\n\n${body}`);toast('文面をコピーしました')}catch(e){toast('コピーできませんでした')}};
+function entryPages(){const E=ent(),I=T.info;const W=760,PH=Math.round(W*277/190),x0=30,RH=30;
+  const cols=[[x0,44,'','c'],[x0+44,110,'CS  No.','c'],[x0+154,70,'持点','c'],[x0+224,70,'試合点','c'],[x0+294,130,'名前'],[x0+424,170,'所属店'],[x0+594,106,'CS確認','c']];
+  const pages=[];let s='',y=0;const start=first=>{s='';y=30;if(first){s+=`<text x="${W-x0}" y="${y}" text-anchor="end" class="h2">${esc(fmtDate(I.date))}</text>`;y+=36;s+=`<text x="${W/2}" y="${y}" text-anchor="middle" class="h1">${esc(I.title)}</text>`;y+=30}};
+  const flush=()=>{pages.push(s+'');};start(true);
+  for(let g=1;g<=E.groups;g++){const ps=E.players.filter(p=>p.g===g);const gh=40+(ps.length+1)*RH+20;if(y+gh>PH-20&&y>120){flush();start(false)}
+    y+=30;s+=`<text x="${x0}" y="${y}" class="n">予選${g}組</text><text x="${W-x0}" y="${y}" text-anchor="end" class="n">会場　${esc(E.venues[g]||I.venue||'')}</text>`;y+=10;
+    const row=(v,head)=>{cols.forEach(([cx,cw,,al],k)=>{s+=`<rect x="${cx}" y="${y}" width="${cw}" height="${RH}" fill="#fff" stroke="#333"/><text x="${al?cx+cw/2:cx+6}" y="${y+20}" ${al?'text-anchor="middle"':''} class="${head?'rd':'n'}">${esc(v[k])}</text>`});y+=RH};
+    row(cols.map(c=>c[2]),true);ps.forEach((p,i)=>row([i+1,p.cs,p.pt,scoreOf(p),p.name,p.store,p.ok?'OK':''],false));y+=10}
+  flush();return pages.map(str=>({str:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${PH}" viewBox="0 0 ${W} ${PH}"><rect width="100%" height="100%" fill="#fff"/>${SVGCSS}${str}</svg>`,w:W,h:PH}))}
+$('#ePdf').onclick=async()=>{if(!window.jspdf){toast('PDF機能を準備中です。少し待ってもう一度');return}try{const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});const pg=entryPages();for(let i=0;i<pg.length;i++)addPages(pdf,await canvasOf(pg[i]),i===0);
+  const b=pdf.output('blob');if(!dl){toast('この画面ではファイルを保存できません');return}await dl.save({filename:`${(T.info.title||'大会').replace(/[^\p{L}\p{N} _.-]/gu,'')}組み合わせ.pdf`,data:b});toast('PDFを保存しました')}catch(e){toast('PDFを保存できませんでした')}};
+$('#ePng').onclick=()=>makePng(entryPages()[0]).catch(()=>toast('画像を作れませんでした'));
+$('#eXlsx').onclick=async()=>{if(typeof XLSX==='undefined'){toast('Excel機能を準備中です。少し待ってもう一度');return}const E=ent(),I=T.info;const R=[];
+  let dt='';if(I.date){const[y,m,d]=I.date.split('-').map(Number);dt=new Date(Date.UTC(y,m-1,d))}R.push(['','','','','','','',dt]);R.push(['','',I.title]);R.push([]);
+  for(let g=1;g<=E.groups;g++){R.push(['',`予選${g}組`,'','','','','',`会場　${E.venues[g]||I.venue||''}`]);R.push(['','','CS No.','持点','試合点','名前','所属店','CS確認']);
+    E.players.filter(p=>p.g===g).forEach((p,i)=>R.push(['',i+1,/^\d+$/.test(p.cs)?+p.cs:p.cs,p.pt,scoreOf(p),p.name,p.store,p.ok?'OK':'']));R.push([]);R.push([])}
+  const ws=XLSX.utils.aoa_to_sheet(R,{cellDates:true});ws['!cols']=[{wch:2},{wch:6},{wch:12},{wch:6},{wch:7},{wch:14},{wch:16},{wch:12}];if(ws.H1)ws.H1.z='yyyy"年"m"月"d"日"';
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'組み合わせ');const blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  if(!dl){toast('この画面ではファイルを保存できません');return}try{await dl.save({filename:`${(I.title||'大会').replace(/[^\p{L}\p{N} _.-]/gu,'')}組み合わせ.xlsx`,data:blob});toast('保存しました')}catch(e){toast('保存されませんでした')}};
+document.addEventListener('click',e=>{if(e.target.closest('[data-back]'))tab(lastTab)});
+$('#m-edit').onclick=()=>{tab('master');setTimeout(()=>{$('#ctCard').scrollIntoView({block:'start'});$('#ctPaste').focus()},50)};
+$('#m-to').addEventListener('click',e=>{const f=e.target.closest('[data-kind]');if(!f)return;const k=f.dataset.kind;const o=ops();const M=mailMap(o);
+  openPicker({title:{to:'宛先',cc:'CC',bcc:'BCC'}[k]+'（複数選べます）',multi:true,options:()=>db.contacts.map(c=>({v:c.email,label:c.person?`${c.name}（${c.person}）`:c.name})),value:()=>Object.keys(M).filter(x=>M[x]===k),
+    onPick:em=>{if(M[em]===k)delete M[em];else M[em]=k;save()},onClose:()=>renderMail()})});
+$('#m-pdf').onclick=async()=>{try{const b=await makePdf();if(!b)return;if(!dl){pngBlob=b;toast('この画面ではファイルを保存できません');return}await dl.save({filename:pdfName(),data:b});toast('PDFを保存しました')}catch(e){toast('PDFを保存できませんでした')}};
+$('#m-copy').onclick=async()=>{const{sub,body}=mailText();const o=ops();const M=mailMap(o);const g=k=>Object.keys(M).filter(e=>M[e]===k).join(', ');try{await navigator.clipboard.writeText(`宛先：${g('to')}\nCC：${g('cc')}\nBCC：${g('bcc')}\n件名：${sub}\n\n${body}`);toast('文面をコピーしました')}catch(e){toast('コピーできませんでした')}};
+$('#o-png').onclick=()=>makePng(opsSvg()).catch(()=>toast('画像を作れませんでした'));
+$('#o-cau').onclick=()=>makePng(textSvg(db.caution||'')).catch(()=>toast('画像を作れませんでした'));
+$('#o-xlsx').onclick=async()=>{if(typeof XLSX==='undefined'){toast('Excel機能を準備中です。少し待ってもう一度');return}
+  const o=ops(),I=T.info,R=[];let r=0;const add=(row)=>{R.push(row);return ++r};const F=f=>({t:'n',f});const tm=t=>{if(!t)return'';const[h,m]=t.split(':').map(Number);return{t:'n',v:(h*60+m)/1440,z:'h:mm'}};
+  let dt='';if(I.date){const[y,m,d]=I.date.split('-').map(Number);dt=new Date(Date.UTC(y,m-1,d))}
+  add([`${o.to?o.to+'様':'運営担当者様'}${o.kind?'（'+o.kind+'）':''}`,'','',dt]);add([`${I.title}　大会運営お願いします`]);add(['会場',I.venue||'']);add([]);
+  add(['■収入','人数','単価','金額','← 黄色の欄（人数・時刻・金額）を入れると自動で計算されます']);
+  const inRows=[];o.fees.forEach(f=>{const n=r+1;inRows.push(n);add(['会費',f.n===''?'':+f.n,+f.p||0,F(`B${n}*C${n}`),'人数を入力'])});
+  o.incs.forEach(x=>{const n=r+1;inRows.push(n);add([x.w||'その他','','',x.a===''?'':+x.a,'金額を入力'])});
+  for(let k=0;k<2;k++){const n=r+1;inRows.push(n);add(['（その他の収入）','','','',''])}
+  const inT=r+1;add(['','','収入合計',F(inRows.map(n=>`N(D${n})`).join('+'))]);add([]);
+  add(['■支出','人数・時間','単価','金額']);const outRows=[];
+  {const n=r+1;outRows.push(n);add([`会場費（${o.kind||''}）`,o.vn===''?'':+o.vn,+o.vp||0,F(`B${n}*C${n}`),'人/G を入力'])}
+  o.exps.forEach(x=>{const n=r+1;outRows.push(n);add([x.w||'その他','','',x.a===''?'':+x.a,'金額を入力'])});
+  for(let k=0;k<2;k++){const n=r+1;outRows.push(n);add(['（その他の支出）','','','',''])}
+  const st=r+1;add(['開始時刻',tm(o.start||'10:00')]);const en=r+1;add(['終了時刻',tm(o.end),'','','終了時刻を入力（例 20:35）']);
+  const hr=r+1;add(['運営時間',F(`IF(B${en}="","",MIN(10,ROUNDUP((B${en}-B${st})*24-0.0001,0)))`),'','','1時間単位切り上げ・10時間打ち切り']);
+  {const n=r+1;outRows.push(n);add(['運営費',F(`N(B${hr})`),+o.rate||0,F(`N(B${n})*C${n}`)])}
+  const outT=r+1;add(['','','支出合計',F(outRows.map(n=>`N(D${n})`).join('+'))]);add([]);
+  add(['','','差引残金',F(`D${inT}-D${outT}`)]);add([]);
+  add(['■賞典内訳','人数','金額','合計']);const pr=[];o.prz.forEach(p=>{const n=r+1;pr.push(n);add([p.l,p.n===''?'':+p.n,p.a===''?'':+p.a,F(`N(B${n})*N(C${n})`)])});add(['','','合計',F(pr.map(n=>`D${n}`).join('+')||'0')]);add([]);
+  [...o.notes,...(o.memo||'').split('\n').filter(t=>t.trim())].forEach(n=>add(['＊ '+n]));add([]);add([db.office.name]);if(db.office.bank){add(['■残金振込先']);db.office.bank.split('\n').forEach(l=>add([l]))}
+  const ws=XLSX.utils.aoa_to_sheet(R,{cellDates:true});ws['!cols']=[{wch:20},{wch:11},{wch:10},{wch:13},{wch:40}];
+  Object.keys(ws).forEach(k=>{if(k[0]==='!')return;const c=ws[k];if(/^[CD]\d+$/.test(k)&&(c.t==='n'||c.f)&&!c.z)c.z='"¥"#,##0';if(k==='D1'&&c.t==='d')c.z='yyyy"年"m"月"d"日"'});
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'運営');const cw=XLSX.utils.aoa_to_sheet((db.caution||'').split('\n').map(l=>[l]));cw['!cols']=[{wch:90}];XLSX.utils.book_append_sheet(wb,cw,'運営 注意');
+  const blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const fn=`${(I.title||'大会').replace(/[^\p{L}\p{N} _.-]/gu,'')}運営依頼書.xlsx`;if(!dl){toast('この画面ではファイルを保存できません');return}try{await dl.save({filename:fn,data:blob});toast('保存しました')}catch(e){toast('保存されませんでした')}};
+/* 名簿・選択肢に：事務局と注意書き */
+function renderOffice(){const el=$('#offEd');if(!el)return;el.querySelector('#off-name').value=db.office.name;el.querySelector('#off-bank').value=db.office.bank;el.querySelector('#off-cau').value=db.caution}
+document.addEventListener('input',e=>{if(e.target.id==='off-name')db.office.name=e.target.value;else if(e.target.id==='off-bank')db.office.bank=e.target.value;else if(e.target.id==='off-cau')db.caution=e.target.value;else return;save()});
+function renderAll(){syncDerived();renderList();renderInfo();renderOps();if($('#p-entry').classList.contains('on'))renderEntry()}
+renderAll();save();tab('entry');
+}
+</script>
+</body>
+</html>
