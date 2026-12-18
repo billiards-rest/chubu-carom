@@ -291,9 +291,9 @@ body.ro #yReset,body.ro #yMailCard,body.ro #yAdd,body.ro #ycfg,body.ro #stAdd,bo
       <div class="card" id="yMailCard"><div class="row"><h2 style="font-size:18px;flex:1;margin:0">加盟店に送る</h2></div>
         <div class="ln" style="grid-template-columns:4em minmax(0,1fr)"><b>送り先</b><div><button class="fld" type="button" id="yTo"></button></div></div>
         <label class="note" style="display:flex;gap:8px;align-items:center;margin:8px 0 0"><input type="checkbox" id="yBcc" style="width:22px;min-height:22px">送り先をBCCにする（お互いのアドレスを見せない）</label>
-        <div class="row" style="margin-top:12px"><button class="pri" id="yPdf2">① PDFを保存</button><span id="yLink"></span><button id="yCopy">文面をコピー</button></div>
+        <div class="row" style="margin-top:12px"><button class="pri" id="yPdf2">① PDFを送る・保存</button><span id="yLink"></span><button id="yCopy">文面をコピー</button></div>
         <p class="note">②でメールアプリが開きます。①で保存したPDFを添付して送ってください。</p></div>
-      <div class="row" style="margin-bottom:12px"><button class="pri" id="yPdf">要項をPDFで保存</button><button id="yPng">画像にする</button><button id="yYearBtn"></button></div>
+      <div class="row" style="margin-bottom:12px"><button class="pri" id="yPdf">要項PDFを送る・保存</button><button id="yPng">画像にする</button><button id="yYearBtn"></button></div>
       <div class="scroll"><div class="paper" id="yPrev"></div></div>
     </div>
   </div>
@@ -333,7 +333,7 @@ body.ro #yReset,body.ro #yMailCard,body.ro #yAdd,body.ro #ycfg,body.ro #stAdd,bo
         <div class="ln" style="grid-template-columns:4em minmax(0,1fr)"><b>送り先</b><div><button class="fld" type="button" id="eTo"></button></div></div>
         <label class="note" style="display:flex;gap:8px;align-items:center;margin:8px 0 0"><input type="checkbox" id="eBcc" style="width:22px;min-height:22px">送り先をBCCにする（お互いのアドレスを見せない）</label>
         <div class="row" style="margin-top:12px"><button class="pri" id="ePdf">① PDFを保存</button><span id="eLink"></span><button id="eCopy">文面をコピー</button></div>
-        <p class="note">②でメールアプリが開きます。①で保存したPDFを添付して送ってください。</p>
+        <p class="note">スマホでは①で共有画面が出るので、LINEやメールを選べばそのまま送れます。②はメールアプリで一斉送信するときに使います。</p>
       </div>
       <div class="row" style="margin-bottom:12px"><button id="eXlsx">Excelで保存</button><button id="ePng">画像にする</button></div>
       <div class="scroll"><div class="paper" id="ePrev"></div></div>
@@ -432,7 +432,8 @@ const nk=s=>String(s??'').normalize('NFKC').replace(/\s+/g,' ').trim();
 const uid=()=>{const a=new Uint8Array(12);(window.crypto||{getRandomValues:x=>x.map(()=>Math.random()*256|0)}).getRandomValues(a);return Array.from(a,b=>b.toString(36).padStart(2,'0')).join('')};
 const SHARE=(location.hash.match(/^#t=([a-z0-9]{20,})$/)||[])[1]||null;
 const KEY='nba-chubu-unei-v1';const ORG='日本ビリヤード協会　中部支部';
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1900)}
+const _shareCss=document.createElement('style');_shareCss.textContent='.shareSheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:end center;z-index:9999;padding:12px}.shareSheet>div{background:var(--card,#fff);color:var(--ink);border-radius:16px;padding:16px;width:min(520px,100%);box-shadow:0 8px 30px rgba(0,0,0,.3)}.shareSheet .row button{flex:1;min-height:46px}';document.head.appendChild(_shareCss);
+function toast(t){if(Date.now()<(toast.mute||0))return;const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1900)}
 const APP=document.documentElement.dataset.app==='unei'?'unei':'main';const APP_TABS=APP==='unei'?['entry','ops','master']:['cal','yoko','master'];const HOME_TAB=APP==='unei'?'entry':'cal';
 let RO=false,fdb=null,fauth=null,ADMIN=false,SYNCED={},syncT=null,pendingRender=false,unsub=[];
 let db={cur:null,list:{},org:ORG};
@@ -464,7 +465,20 @@ async function makePng(doc){
 $('#ovClose').onclick=()=>$('#ov').classList.remove('on');
 let dl=null;$('#ovSave').onclick=async()=>{const fn=`${(T.info.title||'大会').replace(/[^\p{L}\p{N} _.-]/gu,'')}.png`;
   if(!dl){toast('画像を長押しして保存してください');return}try{await dl.save({filename:fn,data:pngBlob});toast('保存しました')}catch(e){toast('保存されませんでした。画像を長押しして保存できます')}};
-const plainDl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
+const plainDl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);
+  const ext=(filename.split('.').pop()||'').toLowerCase();const type=b.type||({pdf:'application/pdf',png:'image/png',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}[ext]||'application/octet-stream');
+  const file=new File([b],filename,{type});
+  const download=()=>{const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
+  /* スマホなどで共有画面が使えるときは共有画面（LINE・メール・ファイルに保存など）を出す */
+  const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));if(!canShare){download();return}
+  const quiet=()=>{toast.mute=Date.now()+800};
+  try{await navigator.share({files:[file],title:filename})}
+  catch(e){if(e&&e.name==='AbortError'){quiet();throw e}
+    if(e&&e.name==='NotAllowedError'){/* 作るのに時間がかかって押した扱いが切れたとき：もう一度押してもらう */
+      await new Promise((ok,ng)=>{const w=document.createElement('div');w.className='shareSheet';w.innerHTML=`<div><b>${esc(filename)}</b><p class="note" style="margin:6px 0 12px">できました。送り先を選んでください。</p><div class="row"><button class="pri" data-s>共有する（LINE・メールなど）</button><button data-d>ダウンロード</button><button data-c>閉じる</button></div></div>`;document.body.appendChild(w);
+        w.onclick=async ev=>{if(ev.target.closest('[data-s]')){try{await navigator.share({files:[file],title:filename});w.remove();ok()}catch(er){if(er&&er.name==='AbortError'){w.remove();quiet();ng(er)}else{download();w.remove();ok()}}}
+          else if(ev.target.closest('[data-d]')){download();w.remove();ok()}else if(ev.target.closest('[data-c]')||ev.target===w){w.remove();quiet();ng(new Error('closed'))}}})}
+    else download()}}};
 if(!(window.claude&&claude.use))dl=plainDl;
 (async()=>{try{if(window.claude&&claude.use)dl=await claude.use('downloads')}catch(e){}})();
 /* 依頼書の切替 */
@@ -913,7 +927,7 @@ function renderYokoMail(){const Y=T.yoko;if(!Y)return;if(!Y.mail)Y.mail=db.conta
   $('#yBcc').checked=Y.bcc!==false;const to=db.contacts.filter(c=>Y.mail.includes(c.email)).map(c=>c.email);const{sub,body}=yokoMail();
   const q=(Y.bcc!==false?['bcc='+to.map(encodeURIComponent).join(',')]:[]).concat(['subject='+encodeURIComponent(sub),'body='+encodeURIComponent(body)]).join('&');
   $('#yLink').innerHTML=to.length?`<a class="mlink" href="mailto:${Y.bcc!==false?'':to.map(encodeURIComponent).join(',')}?${q}"><button tabindex="-1">② メールを開く（${to.length}件）</button></a>`:'<span class="note" style="margin:0">送り先を選ぶと「② メールを開く」が出ます</span>'}
-const yokoFile=t=>`${`第${t.info.kai}回${t.yoko?t.yoko.name:''}`.replace(/[^\p{L}\p{N} _.-]/gu,'')}大会開催要項.pdf`;
+const yokoFile=t=>{const n=`第${t.info.kai}回${t.yoko?t.yoko.name:''}`.replace(/[^\p{L}\p{N} _.-]/gu,'');return `${n}${/大会$/.test(n)?'開催要項':' 大会開催要項'}.pdf`};
 async function pdfOf(pages){const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});for(let i=0;i<pages.length;i++)addPages(pdf,await canvasOf(pages[i]),i===0);return pdf.output('blob')}
 async function savePdf(pages,name){if(!window.jspdf){toast('PDF機能を準備中です。少し待ってもう一度');return}try{const b=await pdfOf(pages);if(!dl){toast('この画面ではファイルを保存できません');return}await dl.save({filename:name,data:b});toast('PDFを保存しました')}catch(e){console.error(e);toast('PDFを保存できませんでした')}}
 $('#yPdf').onclick=()=>savePdf([yokoSvg(T)],yokoFile(T));
