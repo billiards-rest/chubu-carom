@@ -786,8 +786,9 @@ document.addEventListener('input',e=>{if(e.target.id==='off-name')db.office.name
 /* 中部支部キャロムの予定表は db.sched（事務局が編集・共有）。最初は 2026年の予定表と 2027年の正式スケジュール（ポスター）から */
 if(!Array.isArray(db.sched)||!db.sched.length)db.sched=JSON.parse(JSON.stringify(SCHED0));
 const APPLY_OLD='ビリヤード　いぐち\nTEL  052-801-5668\niguchi-oni@zm.commufa.jp';/* 2026年までの申込場所。2027年からはキャロム大会事務局 REST（奥村） */
-db.ycfg=Object.assign({time:'9時45分集合　10時開始',apply:'ビリヤード　REST（奥村）\nTEL  0593-29-7772',host:'日本ビリヤード協会中部支部',foot:'https://nbachubu.com/\nキャロム大会事務局　REST（奥村）TEL：0593-29-7772'},db.ycfg||{});
-const APPLY_NEW='ビリヤード　REST（奥村）\nTEL  0593-29-7772';const applyNow=()=>!db.ycfg.apply||db.ycfg.apply===APPLY_OLD?APPLY_NEW:db.ycfg.apply;if(db.ycfg.apply===APPLY_OLD)db.ycfg.apply=APPLY_NEW;
+db.ycfg=Object.assign({time:'9時45分集合　10時開始',apply:'ビリヤード　REST（奥村）\nTEL  059-329-7772',host:'日本ビリヤード協会中部支部',foot:'https://nbachubu.com/\nキャロム大会事務局　REST（奥村）TEL：059-329-7772'},db.ycfg||{});
+const APPLY_NEW='ビリヤード　REST（奥村）\nTEL  059-329-7772';const applyNow=()=>!db.ycfg.apply||db.ycfg.apply===APPLY_OLD?APPLY_NEW:db.ycfg.apply.replace(/0593-29-7772/g,'059-329-7772');if(db.ycfg.apply===APPLY_OLD)db.ycfg.apply=APPLY_NEW;
+const fixRestTel=()=>{['apply','foot'].forEach(k=>{if(db.ycfg[k])db.ycfg[k]=db.ycfg[k].replace(/0593-29-7772/g,'059-329-7772')})};fixRestTel();
 const SCH=()=>db.sched;
 const ymdOf=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
 const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return ymdOf(new Date(y,m-1,d+n))};
@@ -938,7 +939,7 @@ $('#yItems').addEventListener('click',e=>{const r=e.target.closest('[data-i]');i
 $('#yAdd').onclick=()=>{T.yoko.items.splice(Math.max(0,T.yoko.items.findIndex(x=>x.a==='deadline')),0,{k:'新しい項目',a:'',v:'',c:false,ok:true});save();renderYoko()};
 let yResetArm=0;$('#yReset').onclick=e=>{if(!yResetArm){yResetArm=1;e.target.textContent='書き換えた所が消えます。もう一度押す';setTimeout(()=>{yResetArm=0;e.target.textContent='雛形から作り直す'},3000);return}yResetArm=0;e.target.textContent='雛形から作り直す';const m=T.yoko&&T.yoko.mail;T.yoko=buildYoko(T);if(m)T.yoko.mail=m;save();renderYoko();toast('作り直しました')};
 ['apply','host','time'].forEach(k=>{const el=$('#yc-'+k);el.oninput=()=>{db.ycfg[k]=el.value;save();renderYokoPrev()}});
-function renderYcfg(){if(db.ycfg.apply===APPLY_OLD)db.ycfg.apply=APPLY_NEW;['apply','host','time','foot'].forEach(k=>{const el=$('#yc-'+k);if(el&&document.activeElement!==el)el.value=db.ycfg[k]})}
+function renderYcfg(){if(db.ycfg.apply===APPLY_OLD)db.ycfg.apply=APPLY_NEW;fixRestTel();['apply','host','time','foot'].forEach(k=>{const el=$('#yc-'+k);if(el&&document.activeElement!==el)el.value=db.ycfg[k]})}
 
 /* 1年分まとめて：予定表のその年の中部の大会（決勝の日は予選の要項に入るので除く）。アプリにある大会はその要項を使う */
 function yearTourns(y){const out=[],seen=new Set();
