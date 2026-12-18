@@ -48,6 +48,7 @@ nav button i{font-style:normal;display:inline-grid;place-items:center;width:22px
 nav .sp{flex:1 0 8px}
 nav .xapp{flex:none;align-self:center;color:#fff;font-size:14px;font-weight:700;padding:8px 12px;border:1px solid rgba(255,255,255,.5);border-radius:999px;margin-left:8px;text-decoration:none;white-space:nowrap}
 html[data-app=main] #tabs [data-t=entry],html[data-app=main] #tabs [data-t=ops],html[data-app=main] #xUnei,html[data-app=unei] #tabs [data-t=cal],html[data-app=unei] #tabs [data-t=yoko],html[data-app=unei] #xMain{display:none!important}
+body.ro #schNext,body.ro #schAdd,body.ro .sbody .sb3,body.ro #footBox{display:none!important}
 </style>
 <header>
   <div class="top">
@@ -224,6 +225,18 @@ table.et{border-collapse:collapse;width:100%;font-size:15px}
 .ytag{font-size:12px;color:var(--felt);border:1px solid var(--felt);border-radius:999px;padding:2px 8px;white-space:nowrap}
 .ylink{min-height:36px;margin-top:6px;font-weight:400}
 #cYears button,#cSrc button{min-height:40px}
+.sb3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.sb3 button{min-height:48px;padding:0 6px}
+.scm{font-weight:700;margin:16px 2px 6px;font-size:16px}
+.sc{background:var(--card,#fff);border:1px solid var(--line);border-left:6px solid var(--felt);border-radius:14px;margin-bottom:8px;overflow:hidden}
+.sc.fin{margin-left:22px;border-left-color:#8fb3a0}.sc.open{border-left-color:#1d4fa8;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.sc>.sh{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;padding:8px 12px;border:0;background:none;text-align:left;color:inherit;font:inherit;border-radius:0}
+.sc .sd{font-weight:900;font-size:20px;width:3.2em;flex:none;line-height:1.1}.sc .sd small{display:block;font-size:11px;color:var(--mut);font-weight:400}
+.sc .sn{flex:1;min-width:0;font-weight:700}.sc .sn small{display:block;font-weight:400;color:var(--mut);font-size:12px;margin-top:2px}
+.sc .tg{font-size:11px;border-radius:6px;padding:1px 6px;background:var(--sel);color:var(--felt);margin-right:4px;font-weight:700}
+.sc .ar{flex:none;font-size:14px;color:var(--mut)}
+.sbody{padding:2px 12px 12px}.sf{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:8px;align-items:center;margin-top:8px}.sf>b{font-size:13px;color:var(--mut)}
+.sch{display:flex;gap:6px;flex-wrap:wrap}.sch button{min-height:40px;padding:0 12px;border-radius:999px}.sch button[aria-pressed=true]{background:var(--felt);color:#fff;border-color:var(--felt)}
+.sb3 .danger,.sbody .danger{color:#b3261e}
 #cSrc button[aria-pressed=false]{opacity:.55;text-decoration:line-through}
 .cm{margin:18px 0 6px;color:var(--ink);font-size:17px}.cm:first-child{margin-top:0}
 .cr{display:grid;grid-template-columns:5.2em minmax(0,1fr) 7em auto;gap:10px;align-items:center;padding:8px 0 8px 10px;border-top:1px solid var(--line);border-left:5px solid var(--line)}
@@ -236,19 +249,19 @@ table.et{border-collapse:collapse;width:100%;font-size:15px}
 .src-chubu{border-left-color:var(--felt)!important}.src-zc{border-left-color:#c8331f!important}.src-zp{border-left-color:#2b6cb0!important}.src-zs{border-left-color:#6b46c1!important}.src-tokai{border-left-color:#2c7a7b!important}.src-shiz{border-left-color:#d69e2e!important}.src-rel{border-left-color:#8a968f!important}
 #cSrc button{border-left-width:6px}
 @media(max-width:600px){.cr{grid-template-columns:4.4em minmax(0,1fr) auto}.cr .cv2{display:none}}
-body.ro #yReset,body.ro #yMailCard,body.ro #yAdd,body.ro #ycfg,body.ro #schEdBox,body.ro .yit [data-ok],body.ro .yit [data-up],body.ro .yit [data-dn],body.ro .yit [data-x]{display:none!important}
+body.ro #yReset,body.ro #yMailCard,body.ro #yAdd,body.ro #ycfg,body.ro .yit [data-ok],body.ro .yit [data-up],body.ro .yit [data-dn],body.ro .yit [data-x]{display:none!important}
 </style>
 <section class="panel" id="p-cal">
-  <div class="card"><div class="row"><h2 style="flex:1;margin:0">年間スケジュール</h2><div class="chips" id="cYears"></div></div>
-    <div class="chips" id="cSrc" style="margin-top:12px"></div>
-    <div class="row" style="margin-top:14px"><button class="pri" id="cYoko"></button><button class="pri" id="cPoster"></button><button id="cPosterPng">ポスターを画像にする</button></div>
-    <p class="note">中部の大会の「要項・運営」を押すと、その大会の要項・エントリー・運営依頼書を作れます（アプリにまだなければ自動で作ります）。ポスターの右の欄には全日本キャロムの日程が入ります。</p></div>
-  <div class="card"><div id="cList"></div></div>
-  <details class="card" id="schEdBox"><summary style="font-weight:700;cursor:pointer">中部の予定表を直す・来年の予定表を作る（事務局）</summary>
-    <div class="scroll" id="schEd" style="margin-top:10px"></div>
-    <div class="row" style="margin-top:10px"><button id="schAdd">＋ 大会を追加</button><button class="pri" id="schNext"></button></div>
-    <p class="note">来年の予定表は、同じ月の同じ「第○日曜」に移して回を＋1します（シード・前年度優勝者は空になります）。決勝の行は大会名の最後に「 決勝」を付けます。</p>
-    <label style="display:block;margin-top:12px">ポスターの下に入れる文（1行ずつ）<textarea id="yc-foot" rows="2" style="margin-top:4px"></textarea></label></details>
+  <div class="card"><div class="row"><h2 style="flex:1;margin:0">スケジュール作成</h2><div class="chips" id="cYears"></div></div>
+    <button class="pri" id="schNext" style="width:100%;margin-top:12px"></button>
+    <div class="sb3"><button id="schAdd">＋ 大会を追加</button><button id="cPoster">ポスターPDF</button><button id="cYoko">要項まとめてPDF</button></div>
+    <p class="note" id="schHint" style="margin:8px 0 0">カードを押すと開いて書き換えられます。「要項へ」でその大会の要項に移ります。</p>
+    <div id="schCards"></div>
+    <details id="footBox" style="margin-top:14px"><summary class="note" style="cursor:pointer;margin:0">ポスターの下に入れる文・ポスターを画像にする</summary>
+      <label style="display:block;margin-top:8px">ポスターの下に入れる文（1行ずつ）<textarea id="yc-foot" rows="2" style="margin-top:4px"></textarea></label>
+      <div class="row" style="margin-top:8px"><button id="cPosterPng">ポスターを画像にする</button></div></details></div>
+  <div class="card"><h2 style="margin:0 0 10px">年間カレンダー（全日本・他地区も）</h2>
+    <div class="chips" id="cSrc"></div><div id="cList" style="margin-top:12px"></div></div>
 </section>
 <section class="panel on" id="p-yoko">
   <div class="ew">
@@ -930,13 +943,13 @@ $('#yYearBtn').onclick=()=>yearPdf(yearOf(T.info.date));
 
 /* ---------- 年間スケジュールタブ ---------- */
 let calY=null;const calSrc=new Set(['chubu','zc','rel','shiz']);
-const allYears=()=>[...new Set([...SCH().map(e=>yearOf(e.d)),...EXT.filter(x=>x.d).map(x=>yearOf(x.d))])].sort();
+const allYears=()=>{const s=new Set([...SCH().map(e=>yearOf(e.d)),...EXT.filter(x=>x.d).map(x=>yearOf(x.d))]);s.add(Math.max(...SCH().map(e=>yearOf(e.d)))+1);return[...s].sort()};
 function calRows(y){const R=[];SCH().forEach((e,i)=>{if(yearOf(e.d)===y)R.push({d:e.d,d2:e.d2||'',n:e.n,k:e.k,v:e.v,src:'chubu',i,e})});
   EXT.forEach(x=>{if(x.d&&yearOf(x.d)===y)R.push({d:x.d,d2:x.d2,n:x.n,v:x.v||'',src:x.src})});return R.sort((a,b)=>a.d.localeCompare(b.d)||(a.src==='chubu'?-1:1))}
 function renderCal(){const ys=allYears();if(!calY){const now=new Date();calY=now.getMonth()>=10?now.getFullYear()+1:now.getFullYear();if(!ys.includes(calY))calY=ys[ys.length-1]}
   $('#cYears').innerHTML=ys.map(y=>`<button data-y="${y}" aria-pressed="${y===calY}">${y}年</button>`).join('');
   $('#cSrc').innerHTML=Object.entries(SRCN).map(([k,l])=>`<button data-s="${k}" aria-pressed="${calSrc.has(k)}" class="src-${k}">${l}</button>`).join('');
-  $('#cYoko').textContent=`${calY}年の要項を全部まとめてPDF`;$('#cPoster').textContent=`${calY}年のスケジュール表（ポスター）PDF`;
+  $('#cYoko').textContent=`${calY}年 要項まとめてPDF`;$('#cPoster').textContent=`${calY}年 ポスターPDF`;
   const R=calRows(calY).filter(r=>calSrc.has(r.src));let h='',mo=0;const today=ymdOf(new Date());
   R.forEach(r=>{const m=+r.d.slice(5,7);if(m!==mo){mo=m;h+=`<h3 class="cm">${m}月</h3>`}
     const fin=r.src==='chubu'&&isFinal(r.n),tp=r.src==='chubu'&&tplFor(r.n);const sub=r.e?(fin?`決勝${r.e.s?'　シード '+r.e.s+'選手':''}`:r.e.w?`${r.e.wl||'前年度優勝者'}　${r.e.w}`:''):'';
@@ -980,16 +993,45 @@ $('#cPoster').onclick=()=>savePdf([posterSvg(calY)],`${calY}年 中部支部キ�
 $('#cPosterPng').onclick=()=>makePng(posterSvg(calY)).catch(()=>toast('画像を作れませんでした'));
 $('#yc-foot').oninput=e=>{db.ycfg.foot=e.target.value;save()};
 
-/* 予定表の編集（事務局） */
-function renderSchEd(){const el=$('#schEd');if(!el||!$('#schEdBox').open)return;const L=SCH().map((e,i)=>({e,i})).filter(x=>yearOf(x.e.d)===calY);
-  el.innerHTML=`<table class="ros"><tr><th>日付</th><th>回</th><th>大会名</th><th>会場</th><th>服装</th><th>OP/アマ</th><th>シード</th><th>前年度優勝者</th><th></th></tr>${L.map(({e,i})=>`<tr data-i="${i}"><td><input type="date" data-k="d" value="${esc(e.d)}"></td><td><input data-k="k" value="${esc(e.k||'')}" style="width:4em"></td><td><input data-k="n" value="${esc(e.n)}" style="min-width:16em"></td><td><input data-k="v" value="${esc(e.v||'')}" style="width:7em"></td><td><input data-k="c" value="${esc(e.c||'')}" style="width:3em"></td><td><input data-k="o" value="${esc(e.o||'')}" style="width:4em"></td><td><input data-k="s" value="${esc(e.s||'')}" style="width:7em"></td><td><input data-k="w" value="${esc(e.w||'')}" style="width:9em"></td><td><button data-x aria-label="消す">×</button></td></tr>`).join('')}</table>`;
-  $('#schNext').textContent=`${calY}年をもとに${calY+1}年の予定表を作る`}
-$('#schEdBox').addEventListener('toggle',renderSchEd);
-$('#schEd').addEventListener('change',e=>{const r=e.target.closest('[data-i]');if(!r||!e.target.dataset.k)return;const x=SCH()[+r.dataset.i],k=e.target.dataset.k;x[k]=e.target.value.trim();if(k==='s'&&isFinal(x.n)){const q=SCH().find(z=>nk(z.n)===baseName(x.n)&&z.d<x.d&&near(z.d,x.d,45));if(q)q.s=x.s}SCH().sort((a,b)=>a.d.localeCompare(b.d));save();renderCal()});
-$('#schEd').addEventListener('click',e=>{if(!e.target.closest('[data-x]'))return;SCH().splice(+e.target.closest('[data-i]').dataset.i,1);save();renderCal()});
-$('#schAdd').onclick=()=>{SCH().push({d:`${calY}-01-01`,k:'',n:'新しい大会',v:'',c:'D',o:'OP'});SCH().sort((a,b)=>a.d.localeCompare(b.d));save();renderCal()};
+/* 予定表の編集（事務局）：大会ごとのカード。決勝は予選のすぐ下に並べる */
+const schOpen=new Set();let schDelArm=null;
+const finOf=e=>SCH().find(z=>z!==e&&isFinal(z.n)&&baseName(z.n)===nk(e.n)&&z.d>e.d&&near(z.d,e.d,45))||null;
+const venOpts=()=>{const m=new Map();[...db.opts.venues,...SCH().map(e=>e.v)].forEach(v=>{if(v&&!m.has(nk(v)))m.set(nk(v),nk(v))});return[...m.values()]};
+const nameOpts=()=>[...new Set([...SCH().filter(e=>!isFinal(e.n)).map(e=>nk(e.n)),...YT.map(t=>t.m[0])])];
+function schField(lbl,html){return `<div class="sf"><b>${lbl}</b><div>${html}</div></div>`}
+function schChips(k,val,list,other){return `<div class="sch" data-k="${k}">${list.map(v=>`<button data-v="${esc(v)}" aria-pressed="${nk(v)===nk(val||'')}">${esc(v)}</button>`).join('')}${other?'<button data-other>その他…</button>':''}</div>`}
+function schCard(e,fin){const i=SCH().indexOf(e),op=schOpen.has(e),f=!fin&&isFinal(e.n)?null:fin;
+  const tags=fin?`<span class="tg">服装${esc(e.c||'B')}</span>`:`${e.o?`<span class="tg">${esc(e.o)}</span>`:''}<span class="tg">服装${esc(e.c||'D')}</span>`;
+  const sub=fin?`${esc(e.v||'会場未定')}　シード：${esc(e.s||'未定')}`:`${esc(e.v||'会場未定')}${e.w?`　${esc(e.wl||'前年度優勝者')} ${esc(e.w)}`:''}`;
+  let h=`<div class="sc${fin?' fin':''}${op?' open':''}" data-i="${i}"><button class="sh" data-tog aria-expanded="${op}"><span class="sd">${+e.d.slice(8)}${e.d2?'・'+(+e.d2.slice(8)):''}<small>（${wdOf(e.d)}）</small></span><span class="sn">${fin?'決勝':`${e.k?'第'+esc(e.k)+'回 ':''}${esc(e.n)}`}<small>${tags}${sub}</small></span><span class="ar">${op?'▲':'▼'}</span></button>`;
+  if(op){h+='<div class="sbody">'+schField('日付',`<input type="date" data-k="d" value="${esc(e.d)}">${e.d2?`<div class="row" style="margin-top:6px"><span class="note" style="margin:0">終わり</span><input type="date" data-k="d2" value="${esc(e.d2)}" style="max-width:200px"></div>`:''}`);
+    if(!fin){h+=schField('回',`<input data-k="k" inputmode="numeric" value="${esc(e.k||'')}" style="max-width:6em">`)+schField('大会',`<input data-k="n" list="schNames" value="${esc(e.n)}">`)}
+    h+=schField('会場',schChips('v',e.v,venOpts(),1))+schField('服装',schChips('c',e.c||(fin?'B':'D'),['D','C','B','A']));
+    if(fin)h+=schField('シード',`<input data-k="s" value="${esc(e.s||'')}" placeholder="未定">`);
+    else{h+=schField('区分',schChips('o',e.o,['OP','アマ']))+schField(esc(e.wl||'前年優勝'),`<input data-k="w" value="${esc(e.w||'')}" placeholder="（空欄）">`)+schField('決勝',`<div class="sch" data-fin><button data-fy aria-pressed="${!!finOf(e)}">あり</button><button data-fn aria-pressed="${!finOf(e)}">${schDelArm==='fin'+i?'消す？もう一度':'なし'}</button></div>`)}
+    h+=`<div class="sb3">${!fin?'<button data-yoko>要項へ</button><button data-copy>コピー</button>':'<button data-yoko>要項へ</button><span></span>'}<button data-del class="danger">${schDelArm===i?'もう一度押すと削除':'削除'}</button></div></div>`}
+  return h+'</div>'}
+function renderSchEd(){const el=$('#schCards');if(!el)return;const L=SCH().filter(e=>yearOf(e.d)===calY);const used=new Set();let h='',mo=0;
+  L.forEach(e=>{if(used.has(e))return;const fin=isFinal(e.n)?null:finOf(e);const m=+e.d.slice(5,7);if(m!==mo){mo=m;h+=`<div class="scm">${m}月</div>`}
+    used.add(e);h+=schCard(e,null);if(fin){used.add(fin);h+=schCard(fin,true)}});
+  el.innerHTML=(h||`<p class="note">${calY}年の予定はまだありません。上のボタンで作れます。</p>`)+`<datalist id="schNames">${nameOpts().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
+  const has=y=>SCH().some(e=>yearOf(e.d)===y);const src=has(calY)?calY:calY-1;const nb=$('#schNext');nb.hidden=!has(src)||has(src+1);nb.textContent=`${src}年をもとに${src+1}年の予定表を作る`;nb.dataset.src=src}
+const schSort=()=>SCH().sort((a,b)=>a.d.localeCompare(b.d));
+$('#schCards').addEventListener('change',ev=>{const c=ev.target.closest('[data-i]');const k=ev.target.dataset.k;if(!c||!k)return;const e=SCH()[+c.dataset.i];const v=ev.target.value.trim();
+  if(k==='n'){const f=finOf(e);e.n=v;if(f)f.n=nk(v)+' 決勝'}else if(k==='d'){const f=finOf(e);const diff=(new Date(v)-new Date(e.d))/864e5;e.d=v;if(e.d2)e.d2=addDays(e.d2,diff);if(f&&!isNaN(diff)&&!isFinal(e.n))f.d=addDays(f.d,diff)}
+  else{e[k]=v;if(k==='s'&&isFinal(e.n)){const q=SCH().find(z=>!isFinal(z.n)&&nk(z.n)===baseName(e.n)&&z.d<e.d&&near(z.d,e.d,45));if(q)q.s=v}}
+  if(k==='k'){const f=finOf(e);if(f)f.k=v}schSort();save();renderCal()});
+$('#schCards').addEventListener('click',ev=>{const c=ev.target.closest('[data-i]');if(!c)return;const i=+c.dataset.i,e=SCH()[i];const t=ev.target;
+  if(t.closest('[data-tog]')){schOpen.has(e)?schOpen.delete(e):schOpen.add(e);schDelArm=null;renderSchEd();return}
+  const ch=t.closest('.sch[data-k] button');if(ch){const k=ch.closest('.sch').dataset.k;let v=ch.dataset.v;if(ch.hasAttribute('data-other')){v=(prompt('会場名')||'').trim();if(!v)return;optPick('venues',v)}e[k]=v;save();renderCal();return}
+  if(t.closest('[data-fy]')){if(!finOf(e)){const f={d:addDays(e.d,7),k:e.k||'',n:nk(e.n)+' 決勝',v:'',c:'B'};if(e.s)f.s=e.s;SCH().push(f);schSort();schOpen.add(f);save();renderCal()}return}
+  if(t.closest('[data-fn]')){const f=finOf(e);if(!f)return;if(schDelArm!=='fin'+i){schDelArm='fin'+i;renderSchEd();return}schDelArm=null;SCH().splice(SCH().indexOf(f),1);save();renderCal();return}
+  if(t.closest('[data-yoko]')){openSched(e);return}
+  if(t.closest('[data-copy]')){const n={...e,d:addDays(e.d,7)};delete n.w;delete n.wl;delete n.s;SCH().push(n);schSort();schOpen.add(n);save();renderCal();toast('1週間後にコピーしました。日付を直してください');return}
+  if(t.closest('[data-del]')){if(schDelArm!==i){schDelArm=i;renderSchEd();return}schDelArm=null;const f=isFinal(e.n)?null:finOf(e);SCH().splice(SCH().indexOf(e),1);if(f)SCH().splice(SCH().indexOf(f),1);save();renderCal();toast('削除しました')}});
+$('#schAdd').onclick=()=>{const n={d:`${calY}-01-01`,k:'',n:'',v:'',c:'D',o:'OP'};SCH().push(n);schSort();schOpen.add(n);save();renderCal();setTimeout(()=>{const el=document.querySelector('.sc.open [data-k=n]');if(el){el.scrollIntoView({block:'center'});el.focus()}},60)};
 /* 次の年：同じ月の同じ「第○日曜」に移し、回を＋1。シード・優勝者は空にする */
-$('#schNext').onclick=()=>{const y=calY,ny=y+1;if(SCH().some(e=>yearOf(e.d)===ny)){toast(`${ny}年の予定はもうあります`);return}
+$('#schNext').onclick=()=>{const y=+$('#schNext').dataset.src,ny=y+1;if(SCH().some(e=>yearOf(e.d)===ny)){toast(`${ny}年の予定はもうあります`);return}
   const mv=s=>{if(!s)return'';const[,m,d]=s.split('-').map(Number);const dt=new Date(y,m-1,d),wd=dt.getDay(),nth=Math.ceil(d/7);let x=new Date(ny,m-1,1);while(x.getDay()!==wd)x.setDate(x.getDate()+1);x.setDate(x.getDate()+7*(nth-1));if(x.getMonth()!==m-1)x.setDate(x.getDate()-7);return ymdOf(x)};
   SCH().filter(e=>yearOf(e.d)===y).forEach(e=>{const n={...e,d:mv(e.d),k:e.k?String(+e.k+1):''};if(e.d2)n.d2=addDays(n.d,(new Date(e.d2)-new Date(e.d))/864e5);delete n.s;delete n.w;delete n.wl;SCH().push(n)});
   SCH().sort((a,b)=>a.d.localeCompare(b.d));calY=ny;save();renderCal();toast(`${ny}年の予定表（案）を作りました。日付を確認してください`)};
