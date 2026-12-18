@@ -1002,7 +1002,7 @@ $('#yc-foot').oninput=e=>{db.ycfg.foot=e.target.value;save()};
 /* 予定表の編集（事務局）：大会ごとのカード。決勝は予選のすぐ下に並べる */
 const schOpen=new Set();let schDelArm=null;
 const finOf=e=>SCH().find(z=>z!==e&&isFinal(z.n)&&baseName(z.n)===nk(e.n)&&z.d>e.d&&near(z.d,e.d,45))||null;
-const venOpts=()=>{const m=new Map();[...db.opts.venues,...SCH().map(e=>e.v)].forEach(v=>{if(v&&!m.has(nk(v)))m.set(nk(v),nk(v))});return[...m.values()]};
+const venOpts=()=>{const m=new Map();[...db.opts.venues,...SCH().map(e=>e.v),...(db.stores||[]).filter(x=>!/事務局/.test(x.name)).map(x=>x.name)].forEach(v=>{if(v&&!m.has(nk(v)))m.set(nk(v),nk(v))});return[...m.values()]};
 const nameOpts=()=>[...new Set([...SCH().filter(e=>!isFinal(e.n)).map(e=>nk(e.n)),...YT.map(t=>t.m[0])])];
 function schField(lbl,html){return `<div class="sf"><b>${lbl}</b><div>${html}</div></div>`}
 function schChips(k,val,list,other){return `<div class="sch" data-k="${k}">${list.map(v=>`<button data-v="${esc(v)}" aria-pressed="${nk(v)===nk(val||'')}">${esc(v)}</button>`).join('')}${other?'<button data-other>その他…</button>':''}</div>`}
@@ -1047,7 +1047,7 @@ const FB_CONFIG={apiKey:"AIzaSyD_FkyYnlBAjnFK-pIHbw_7HINT6VqQPl8",authDomain:"ch
 const VIEWER='etsuran@chubu-carom.web.app';
 const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
 const clean=o=>JSON.parse(JSON.stringify(o??null));
-const pubOf=()=>clean({opts:db.opts,office:db.office,caution:db.caution,hc:db.hc||[],org:db.org||ORG,sched:db.sched,ycfg:db.ycfg,stores:db.stores});
+const pubOf=()=>clean({opts:db.opts,office:db.office,caution:db.caution,hc:db.hc||[],org:db.org||ORG,sched:db.sched,ycfg:db.ycfg,stores:db.stores,storesV:db.storesV});
 const privOf=()=>clean({contacts:db.contacts||[],players:db.players||[]});
 const shareUrl=t=>location.origin+location.pathname+'#t='+t.id;
 const onWeb=()=>typeof firebase!=='undefined'&&!!fdb;
@@ -1106,8 +1106,8 @@ const RO_OK=new Set(['yPdf','yPng','yYearBtn','cYoko','cPoster','cPosterPng','eP
 function applyRO(){if(!RO)return;document.querySelectorAll('main input,main textarea,main select,main button,#tourn button').forEach(el=>{if(!RO_OK.has(el.id)&&!el.closest('#tabs')&&!el.closest('#cYears,#cSrc')&&!el.dataset.open&&!el.disabled)el.disabled=true})}
 new MutationObserver(()=>{if(RO)applyRO()}).observe(document.querySelector('main'),{childList:true,subtree:true});
 /* 加盟店（協会加盟のお店）の電話・住所 */
-const STORES0=[{name:'いぐち',tel:'052-801-5668',addr:'名古屋市天白区池場2丁目'},{name:'JIN',tel:'052-796-2621',addr:'名古屋市守山区川宮町6'},{name:'Dr.CAROM',tel:'052-909-6911',addr:'名古屋市北区丸新町434'},{name:'コメット',tel:'058-234-8784',addr:'岐阜市折立812'},{name:'REST',tel:'0593-29-7772',addr:'三重県四日市市'}];
-if(!Array.isArray(db.stores))db.stores=JSON.parse(JSON.stringify(STORES0));
+const STORES0=[{name:'いぐち',tel:'052-801-5668',addr:'名古屋市天白区池場2-904'},{name:'Dr.CAROM',tel:'052-909-6911',addr:'名古屋市北区丸新町434'},{name:'JIN',tel:'052-796-2621',addr:'名古屋市守山区川宮町6（FAX 052-796-2622）'},{name:'桜',tel:'052-853-1792',addr:'名古屋市昭和区塩付通6-76'},{name:'RUSH',tel:'052-398-0908',addr:'名古屋市港区入場1-1904'},{name:'まき',tel:'0532-31-8714',addr:'愛知県豊橋市前芝町字東塩36-1'},{name:'コメット',tel:'058-234-8784',addr:'岐阜県岐阜市折立乙井812'},{name:'TAMA',tel:'0584-27-5143',addr:'岐阜県安八郡神戸町丈六道328'},{name:'玉撞亭',tel:'0593-69-3927',addr:'三重県鈴鹿市安塚町1511'},{name:'REST',tel:'059-329-7772',addr:'三重県四日市市西阿倉川1429-2 2階'},{name:'K.G',tel:'059-347-2333',addr:'三重県四日市市河原田町1490-2'},{name:'中部支部事務局（春岡クラブⅡ内）',tel:'052-802-4533',addr:'〒468-0058 名古屋市天白区植田西3-1205（TEL・FAX）'}];
+if(!Array.isArray(db.stores)||(db.storesV||1)<2){db.stores=JSON.parse(JSON.stringify(STORES0));db.storesV=2}
 function renderStores(){const el=$('#stEd');if(!el)return;el.innerHTML='<div class="st h"><span>店名</span><span>電話番号</span><span>住所</span><span></span></div>'+db.stores.map((x,i)=>`<div class="st" data-i="${i}"><input data-k="name" value="${esc(x.name||'')}" aria-label="店名"><input data-k="tel" type="tel" value="${esc(x.tel||'')}" aria-label="電話番号"><input class="sa" data-k="addr" value="${esc(x.addr||'')}" aria-label="住所"><span class="row" style="gap:4px;flex-wrap:nowrap">${x.tel?`<a href="tel:${esc(x.tel.replace(/[^0-9+]/g,''))}"><button tabindex="-1" aria-label="電話する">📞</button></a>`:''}<button data-x aria-label="消す">×</button></span></div>`).join('')}
 $('#stEd').addEventListener('change',e=>{const r=e.target.closest('[data-i]');if(!r||!e.target.dataset.k)return;db.stores[+r.dataset.i][e.target.dataset.k]=e.target.value.trim();save();renderStores()});
 $('#stEd').addEventListener('click',e=>{if(!e.target.closest('[data-x]'))return;const i=+e.target.closest('[data-i]').dataset.i;if(!confirm(`${db.stores[i].name||'このお店'} を消しますか？`))return;db.stores.splice(i,1);save();renderStores()});
