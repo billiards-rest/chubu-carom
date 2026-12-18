@@ -256,7 +256,7 @@ body.ro #yReset,body.ro #yMailCard,body.ro #yAdd,body.ro #ycfg,body.ro #schEdBox
         <div id="yItems"></div><div class="row" style="margin-top:10px"><button id="yAdd">＋ 項目を追加</button></div>
         <label style="display:block;margin-top:14px">下の注意書き（1行ずつ）<textarea id="y-notes" rows="3" style="margin-top:4px"></textarea></label></div>
       <details class="card" id="ycfg"><summary style="font-weight:700;cursor:pointer">全大会共通（申込場所・主催・時刻）</summary>
-        <label style="display:block;margin-top:10px">申込場所（1行ずつ）<textarea id="yc-apply" rows="3" style="margin-top:4px"></textarea></label>
+        <label style="display:block;margin-top:10px">申込場所（1行ずつ・2027年以降の大会。2026年までの大会は「いぐち」のまま）<textarea id="yc-apply" rows="3" style="margin-top:4px"></textarea></label>
         <label style="display:block;margin-top:10px">主催<input id="yc-host" style="margin-top:4px"></label>
         <label style="display:block;margin-top:10px">集合・開始<input id="yc-time" style="margin-top:4px"></label></details>
     </div>
@@ -754,7 +754,9 @@ document.addEventListener('input',e=>{if(e.target.id==='off-name')db.office.name
 /* ===== 年間スケジュール・大会要項 ===== */
 /* 中部支部キャロムの予定表は db.sched（事務局が編集・共有）。最初は 2026年の予定表と 2027年の正式スケジュール（ポスター）から */
 if(!Array.isArray(db.sched)||!db.sched.length)db.sched=JSON.parse(JSON.stringify(SCHED0));
-db.ycfg=Object.assign({time:'9時45分集合　10時開始',apply:'ビリヤード　いぐち\nTEL  052-801-5668\niguchi-oni@zm.commufa.jp',host:'日本ビリヤード協会中部支部',foot:'https://nbachubu.com/\nキャロム大会事務局　REST（奥村）TEL：0593-29-7772'},db.ycfg||{});
+const APPLY_OLD='ビリヤード　いぐち\nTEL  052-801-5668\niguchi-oni@zm.commufa.jp';/* 2026年までの申込場所。2027年からはキャロム大会事務局 REST（奥村） */
+db.ycfg=Object.assign({time:'9時45分集合　10時開始',apply:'ビリヤード　REST（奥村）\nTEL  0593-29-7772',host:'日本ビリヤード協会中部支部',foot:'https://nbachubu.com/\nキャロム大会事務局　REST（奥村）TEL：0593-29-7772'},db.ycfg||{});
+const APPLY_NEW='ビリヤード　REST（奥村）\nTEL  0593-29-7772';const applyNow=()=>!db.ycfg.apply||db.ycfg.apply===APPLY_OLD?APPLY_NEW:db.ycfg.apply;if(db.ycfg.apply===APPLY_OLD)db.ycfg.apply=APPLY_NEW;
 const SCH=()=>db.sched;
 const ymdOf=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
 const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return ymdOf(new Date(y,m-1,d+n))};
@@ -828,7 +830,7 @@ function autoLines(t,it){const Y=t.yoko,I=t.info,tm=Y.time||db.ycfg.time,P=pairO
   case'venue':return[...(Y.two?[`予選　${P.q.v||'未定'}`,`決勝　${P.f.v||'未定'}`]:[P.q.v||'未定']),...(it.v?it.v.split('\n'):[])];
   case'kyuo':return kyuoSibs(t).map(s=>`${s.div||'種目'}　会場：${s.v||'未定'}`);
   case'deadline':{const first=Y.tk==='kyu'?kyuoSibs(t).map(s=>s.d).filter(Boolean).sort()[0]:P.q.d;if(!first)return['（日付未定）','加盟店より申込お願いいたします'];const dl=addDays(first,-6);const[yy,m,d]=dl.split('-').map(Number);return[`${yy}年${m}月${d}日（${wdOf(dl)}曜24時）　これ以降の申込不可`,'加盟店より申込お願いいたします']}
-  case'apply':return db.ycfg.apply.split('\n');
+  case'apply':return(yearOf(Y.two?P.q.d||I.date:I.date)<2027?APPLY_OLD:applyNow()).split('\n');
   case'host':return[db.ycfg.host];
   case'seed':{const e=schedOf(t)||SCH().find(x=>nk(x.n)===baseName(I.series)&&x.d===P.q.d);if(e&&'s' in e)return[e.s?`${e.s}　選手`:'未定'];if(e&&yearOf(e.d)>=2027)return['未定'];return it.v.split('\n')}
   case'rep':{const z=tp.z&&zenOf(tp.z,y);let head;if(z){const kai=(z.n.match(/第\d+回/)||[''])[0];const nm=z.n.replace(/^.*?第\d+回\s*/,'');head=[`${mdRange(z.d,z.d2)}　開催地区：${z.h}${z.v&&z.v!=='未定'?'（'+z.v+'）':''}`,`${kai}${nm}`]}
@@ -905,7 +907,7 @@ $('#yItems').addEventListener('click',e=>{const r=e.target.closest('[data-i]');i
 $('#yAdd').onclick=()=>{T.yoko.items.splice(Math.max(0,T.yoko.items.findIndex(x=>x.a==='deadline')),0,{k:'新しい項目',a:'',v:'',c:false,ok:true});save();renderYoko()};
 let yResetArm=0;$('#yReset').onclick=e=>{if(!yResetArm){yResetArm=1;e.target.textContent='書き換えた所が消えます。もう一度押す';setTimeout(()=>{yResetArm=0;e.target.textContent='雛形から作り直す'},3000);return}yResetArm=0;e.target.textContent='雛形から作り直す';const m=T.yoko&&T.yoko.mail;T.yoko=buildYoko(T);if(m)T.yoko.mail=m;save();renderYoko();toast('作り直しました')};
 ['apply','host','time'].forEach(k=>{const el=$('#yc-'+k);el.oninput=()=>{db.ycfg[k]=el.value;save();renderYokoPrev()}});
-function renderYcfg(){['apply','host','time','foot'].forEach(k=>{const el=$('#yc-'+k);if(el&&document.activeElement!==el)el.value=db.ycfg[k]})}
+function renderYcfg(){if(db.ycfg.apply===APPLY_OLD)db.ycfg.apply=APPLY_NEW;['apply','host','time','foot'].forEach(k=>{const el=$('#yc-'+k);if(el&&document.activeElement!==el)el.value=db.ycfg[k]})}
 
 /* 1年分まとめて：予定表のその年の中部の大会（決勝の日は予選の要項に入るので除く）。アプリにある大会はその要項を使う */
 function yearTourns(y){const out=[],seen=new Set();
