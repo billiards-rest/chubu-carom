@@ -952,7 +952,7 @@ function renderCal(){const ys=allYears();if(!calY){const now=new Date();calY=now
   const R=calRows(calY).filter(r=>calSrc.has(r.src));let h='',mo=0;const today=ymdOf(new Date());
   R.forEach(r=>{const m=+r.d.slice(5,7);if(m!==mo){mo=m;h+=`<h3 class="cm">${m}月</h3>`}
     const fin=r.src==='chubu'&&isFinal(r.n),tp=r.src==='chubu'&&tplFor(r.n);const sub=r.e?(fin?`決勝${r.e.s?'　シード '+r.e.s+'選手':''}`:r.e.w?`${r.e.wl||'前年度優勝者'}　${r.e.w}`:''):'';
-    h+=`<div class="cr src-${r.src}${r.d<today?' past':''}"><b class="cd">${mdRange(r.d,r.d2).replace(/^\d+月/,'')}<small>（${wdOf(r.d)}）</small></b><span class="cn"><span>${r.k&&!fin?'第'+esc(r.k)+'回 ':''}${esc(r.n)}</span>${sub?`<small>${esc(sub)}</small>`:''}</span><span class="cv2">${esc(r.v||'')}</span>${r.src==='chubu'?`<button data-open="${r.i}">${tp&&!fin?'要項・運営':'開く'}</button>`:`<span class="ctag">${SRCN[r.src]}</span>`}</div>`});
+    h+=`<div class="cr src-${r.src}${r.d<today?' past':''}"><b class="cd">${mdRange(r.d,r.d2).replace(/^\d+月/,'')}<small>（${wdOf(r.d)}）</small></b><span class="cn"><span>${r.k&&!fin?'第'+esc(r.k)+'回 ':''}${esc(r.n)}</span>${sub?`<small>${esc(sub)}</small>`:''}</span><span class="cv2">${esc(r.v||'')}</span>${r.src==='chubu'?`<button data-open="${r.i}">要項</button>`:`<span class="ctag">${SRCN[r.src]}</span>`}</div>`});
   $('#cList').innerHTML=h||'<p class="note">この年の予定はまだありません。</p>';renderSchEd();applyRO()}
 $('#cYears').onclick=e=>{const b=e.target.closest('[data-y]');if(b){calY=+b.dataset.y;renderCal()}};
 $('#cSrc').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s;calSrc.has(k)?calSrc.delete(k):calSrc.add(k);renderCal()};
