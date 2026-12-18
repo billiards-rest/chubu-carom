@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-app="main">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -46,6 +46,8 @@ nav button{flex:none;border:0;border-radius:10px 10px 0 0;background:var(--felt2
 nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
 nav button i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ac);color:#1a1400;font-size:13px;margin-right:6px}
 nav .sp{flex:1 0 8px}
+nav .xapp{flex:none;align-self:center;color:#fff;font-size:14px;font-weight:700;padding:8px 12px;border:1px solid rgba(255,255,255,.5);border-radius:999px;margin-left:8px;text-decoration:none;white-space:nowrap}
+html[data-app=main] #tabs [data-t=entry],html[data-app=main] #tabs [data-t=ops],html[data-app=main] #xUnei,html[data-app=unei] #tabs [data-t=cal],html[data-app=unei] #tabs [data-t=yoko],html[data-app=unei] #xMain{display:none!important}
 </style>
 <header>
   <div class="top">
@@ -62,6 +64,8 @@ nav .sp{flex:1 0 8px}
     <button data-t="yoko" aria-selected="true">大会要項</button>
     <button data-t="entry">エントリー・組分け</button>
     <button data-t="ops">運営依頼書・精算</button>
+    <a class="xapp" id="xMain" href="unei.html">大会運営（エントリー・運営依頼書）へ →</a>
+    <a class="xapp" id="xUnei" href="./">スケジュール・要項へ →</a>
     <span class="sp"></span>
     <button data-t="master">選択肢・事務局</button>
   </nav>
@@ -408,6 +412,7 @@ const uid=()=>{const a=new Uint8Array(12);(window.crypto||{getRandomValues:x=>x.
 const SHARE=(location.hash.match(/^#t=([a-z0-9]{20,})$/)||[])[1]||null;
 const KEY='nba-chubu-unei-v1';const ORG='日本ビリヤード協会　中部支部';
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1900)}
+const APP=document.documentElement.dataset.app==='unei'?'unei':'main';const APP_TABS=APP==='unei'?['entry','ops','master']:['cal','yoko','master'];const HOME_TAB=APP==='unei'?'entry':'cal';
 let RO=false,fdb=null,fauth=null,ADMIN=false,SYNCED={},syncT=null,pendingRender=false,unsub=[];
 let db={cur:null,list:{},org:ORG};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.list)db=Object.assign(db,s)}catch(e){}
@@ -450,7 +455,7 @@ $('#tNew').onclick=()=>{T=blank();db.list[T.id]=T;db.cur=T.id;save();renderAll()
 $('#tCopy').onclick=()=>{const o=T;const t=blank({...o.info,kai:(+o.info.kai||0)+1,date:''});if(o.ops){t.ops=JSON.parse(JSON.stringify(o.ops));t.ops.end='';t.ops.fees.forEach(f=>f.n='');t.ops.vn=''}T=t;db.list[t.id]=t;db.cur=t.id;save();renderAll();toast(`第${t.info.kai}回を作りました（人数と終了時刻は空です）`)};
 let delArm=0;$('#tDel').onclick=e=>{if(!delArm){delArm=1;e.target.textContent='本当に削除する？もう一度押す';setTimeout(()=>{delArm=0;e.target.textContent='この大会を削除'},3000);return}
   delete db.list[T.id];T=Object.values(db.list)[0]||blank();db.list[T.id]=T;db.cur=T.id;save();delArm=0;e.target.textContent='この大会を削除';renderAll()};
-let lastTab='yoko';function tab(n){if(n!=='master')lastTab=n;$('#tourn').style.display=n==='master'||n==='cal'?'none':'';document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===n));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+n));n==='ops'?renderAll():n==='entry'?renderEntry():n==='yoko'?renderYoko():n==='cal'?renderCal():renderMaster();window.scrollTo(0,0)}
+let lastTab=HOME_TAB;function tab(n){if(!APP_TABS.includes(n))n=HOME_TAB;if(n!=='master')lastTab=n;$('#tourn').style.display=n==='master'||n==='cal'?'none':'';document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===n));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+n));n==='ops'?renderAll():n==='entry'?renderEntry():n==='yoko'?renderYoko():n==='cal'?renderCal():renderMaster();window.scrollTo(0,0)}
 $('#tabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(b)tab(b.dataset.t)};
 function renderInfo(){syncDerived();const I=T.info;
   if(document.activeElement!==$('#f-series'))$('#f-series').value=I.series||'';
@@ -943,7 +948,7 @@ $('#cSrc').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const k
 function openSched(e){const f=isFinal(e.n);let t=Object.values(db.list).find(x=>x.info.date===e.d&&nk(x.info.series)===nk(e.n));
   if(!t&&f){const b=baseName(e.n);t=Object.values(db.list).find(x=>nk(x.info.series)===b&&x.info.date&&x.info.date<e.d&&near(x.info.date,e.d,45))}
   if(!t){if(RO){toast('この大会はまだ作られていません');return}const tp=tplFor(e.n);t=blank({series:e.n,kai:e.k?+e.k:(nextKai(e.n)||tp?.kai||1),date:e.d,venue:optPick('venues',e.v)});db.list[t.id]=t;T=t;const o=ops();const k=kindOf(e.n);if(k)o.kind=optPick('kinds',k);toast('大会を作りました')}
-  T=t;db.cur=t.id;save();renderAll();tab(f?'entry':'yoko')}
+  T=t;db.cur=t.id;save();renderAll();tab('yoko')}
 $('#cList').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openSched(SCH()[+b.dataset.open])});
 $('#cYoko').onclick=()=>yearPdf(calY);
 
@@ -1034,7 +1039,7 @@ async function startViewer(){setSync('読み込み中…');hideGate();RO=true;AD
     if(pub.exists){Object.assign(db,pub.data());SYNCED.pub=stable(pub.data())}
     ts.forEach(d=>{db.list[d.id]=d.data();SYNCED['t:'+d.id]=stable(d.data())});
     if(!Object.keys(db.list).length){setSync('まだ大会がありません');setAuthUI();return}
-    pickShared();setAuthUI();listen(false);rerender();tab(lastTab==='master'?'yoko':lastTab);setSync('閲覧のみ（書き込みは事務局だけ）')}
+    pickShared();setAuthUI();listen(false);rerender();tab(lastTab==='master'?HOME_TAB:lastTab);setSync('閲覧のみ（書き込みは事務局だけ）')}
   catch(e){console.error(e);RO=false;document.body.classList.remove('ro');try{await fauth.signOut()}catch(_){}showGate('読み込めませんでした。パスワードか通信を確認してください')}}
 function showGate(msg){$('#gate').hidden=false;$('#gMsg').textContent=msg||'';setTimeout(()=>$('#gPw').focus(),50)}
 function hideGate(){$('#gate').hidden=true}
@@ -1064,7 +1069,7 @@ if(typeof firebase!=='undefined'){try{firebase.initializeApp(FB_CONFIG);fauth=fi
     if(u.email===VIEWER)startViewer();else if(!u.isAnonymous)startAdmin();else fauth.signOut()})}catch(e){console.error(e);fdb=null}}
 if(!fdb){$('#shareRow').style.display='none';const vp=$('#vpCard');if(vp)vp.style.display='none'}
 function renderAll(){syncDerived();renderList();renderInfo();renderOps();renderShare();renderYcfg();if($('#p-entry').classList.contains('on'))renderEntry();if($('#p-yoko').classList.contains('on'))renderYoko();if($('#p-cal').classList.contains('on'))renderCal();applyRO()}
-renderAll();save();tab('yoko');
+renderAll();save();tab(HOME_TAB);
 }
 </script>
 </body>

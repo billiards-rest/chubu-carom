@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="ja" data-app="unei">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NBA中部支部 大会運営</title>
+<link rel="icon" type="image/png" href="favicon-64.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-unei.png?v=1">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192-unei.png">
+<meta name="apple-mobile-web-app-title" content="中部 大会運営">
+<meta name="claude:search" content="日本ビリヤード協会中部支部のキャロム大会をまとめて扱うツール。中部支部・全日本・東海ポケット・静岡の年間スケジュールを一覧にし、スケジュール表（ポスター）をPDFにできる。各大会の大会開催要項を予定表と全日本の日程から自動で作り、1大会ずつでも1年分まとめてでもPDFにして加盟店にメールで送れる。ビリヤード大会の運営依頼書・精算書を選択式で作るツール。運営担当や種目、会費・会場費の単価をボタンで選び、終了時刻から運営費を自動計算して差引残金を出す。賞典内訳と連絡事項も入れて、PDF・Excel・画像で保存し、メールで送る文面も作れる。各店からのエントリーを集計して予選の組分け表を作り、全店に一斉送信もできる。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 支部の事務局が使う実務ツール。落ち着いて、はっきり。
+   IDEA: ビリヤード台のラシャと、紙のエントリーリスト。
+   PICTURE: 選択ボタンで埋まっていく、白い紙の運営依頼書そのもの。
+   COLOUR and TYPE: ラシャの緑、白い紙、アクセントは1番ボールの黄色。Zen Kaku Gothic New。
+   LAYOUT: 上に大会の切替と手順タブ、下に作業面。タブレットで指で押しやすく。 */
+:root{color-scheme:light dark;--felt:light-dark(#0c5a3a,#0a3d28);--felt2:light-dark(#0f6b45,#0e4a31);--bg:light-dark(#eef2ef,#0d1411);--card:light-dark(#fff,#16201b);--ink:light-dark(#14201a,#e6eee9);--mut:light-dark(#5b6b62,#9db0a5);--line:light-dark(#d5ddd8,#2a3a32);--sel:light-dark(#e3f1e9,#173a28);--ac:#f2b705;--red:#c8331f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:700}
+button.pri{background:var(--felt);color:#fff;border-color:var(--felt)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+input,select,textarea{min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);width:100%}
+.scroll{overflow-x:auto}.mut{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--felt);color:#fff;padding:18px max(4vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.brand b{display:block;font-size:clamp(22px,3vw,30px);font-weight:900;line-height:1.1}
+.brand span{font-size:13px;opacity:.85}
+.brand{display:flex;align-items:center;gap:12px}.bmark{width:clamp(40px,5vw,54px);height:auto;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}
+.tsel{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tsel select{width:auto;max-width:min(360px,80vw);background:#fff;color:#14201a}
+.tsel button{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
+nav{display:flex;gap:4px;margin-top:16px;overflow-x:auto}
+nav button{flex:none;border:0;border-radius:10px 10px 0 0;background:var(--felt2);color:#d9eee3;padding:0 16px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+nav button i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ac);color:#1a1400;font-size:13px;margin-right:6px}
+nav .sp{flex:1 0 8px}
+nav .xapp{flex:none;align-self:center;color:#fff;font-size:14px;font-weight:700;padding:8px 12px;border:1px solid rgba(255,255,255,.5);border-radius:999px;margin-left:8px;text-decoration:none;white-space:nowrap}
+html[data-app=main] #tabs [data-t=entry],html[data-app=main] #tabs [data-t=ops],html[data-app=main] #xUnei,html[data-app=unei] #tabs [data-t=cal],html[data-app=unei] #tabs [data-t=yoko],html[data-app=unei] #xMain{display:none!important}
+</style>
+<header>
+  <div class="top">
+    <div class="brand"><img src="nba-mark.png" alt="" class="bmark"><div><b>NBA中部支部 大会運営</b><span id="orgLine">日本ビリヤード協会　中部支部</span></div></div>
+    <div class="tsel">
+      <select id="tList" aria-label="大会を選ぶ"></select>
+      <button id="authBtn" style="display:none"></button><span id="syncSt" class="note" style="margin:0;color:#d9eee3"></span>
+      <button id="tNew">＋ 新しい大会</button>
+      <button id="tCopy">前回をコピー（第○回＋1）</button>
+    </div>
+  </div>
+  <nav id="tabs">
+    <button data-t="cal">年間スケジュール</button>
+    <button data-t="yoko" aria-selected="true">大会要項</button>
+    <button data-t="entry">エントリー・組分け</button>
+    <button data-t="ops">運営依頼書・精算</button>
+    <a class="xapp" id="xMain" href="unei.html">大会運営（エントリー・運営依頼書）へ →</a>
+    <a class="xapp" id="xUnei" href="./">スケジュール・要項へ →</a>
+    <span class="sp"></span>
+    <button data-t="master">選択肢・事務局</button>
+  </nav>
+</header>
+<style>
+main{padding:22px max(4vw,16px) 60px;max-width:1400px;margin:0 auto}
+.panel{display:none}.panel.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+h2{font-size:22px;margin:0 0 12px;line-height:1.2}
+h3{font-size:15px;margin:0 0 8px;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.note{font-size:14px;color:var(--mut);margin:8px 0 0}
+.warn{background:light-dark(#fff6d6,#3a3010);border:1px solid var(--ac);border-radius:10px;padding:10px 14px;margin:0 0 14px}
+.f{display:grid;grid-template-columns:9em minmax(0,1fr);gap:10px 16px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
+.f:first-of-type{border-top:0}
+.f>b{padding-top:10px;font-size:15px}
+@media(max-width:600px){.f{grid-template-columns:1fr;gap:6px}.f>b{padding-top:0}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{font-weight:400;border-radius:999px;padding:0 16px}
+.chips button[aria-pressed=true]{background:var(--felt);border-color:var(--felt);color:#fff;font-weight:700}
+.chips .add{border-style:dashed;color:var(--mut)}
+.chips .addf{display:flex;gap:6px}.chips .addf input{width:12em}
+.kai{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.kai input{width:5em;text-align:center;font-weight:700}
+.kai button{width:44px;padding:0}
+.ttl{font-size:clamp(20px,2.6vw,26px);font-weight:900;line-height:1.25;margin-top:10px}
+.sels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px 14px}
+.sels label{font-size:13px;color:var(--mut);font-weight:700}
+.sels select{margin-top:4px;color:var(--ink);font-weight:400}
+pre.rules{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:12px 14px;margin:12px 0 0;font:inherit;font-size:15px}
+</style>
+<main>
+<style>.paper{background:#fff;border-radius:12px;box-shadow:0 1px 0 rgba(0,0,0,.05),0 8px 24px rgba(0,30,15,.12);padding:8px}.paper svg{display:block}</style>
+
+<style>
+.opsw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:18px;align-items:start}
+@media(max-width:980px){.opsw{grid-template-columns:1fr}}
+.tot{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--felt);color:#fff;border-radius:14px;padding:12px 16px;margin-bottom:14px}
+.tot div{display:grid}.tot small{font-size:12px;opacity:.8}.tot b{font-size:clamp(18px,2.4vw,26px);white-space:nowrap}
+.tot .z b{color:var(--ac)}
+.ln{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}
+.ln .eq{font-weight:700;white-space:nowrap;min-width:6.5em;text-align:right}
+.ln .in{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ln input.n{width:5.5em;text-align:right}
+.ln input.t{width:auto}
+.ln .chips button{min-height:40px;padding:0 12px}
+.ln .x{min-height:40px;padding:0 10px}
+@media(max-width:600px){.ln{grid-template-columns:1fr auto}.ln>b{grid-column:1/-1}}
+.sub{display:flex;justify-content:space-between;font-weight:700;padding:10px 0 0;border-top:2px solid var(--line);margin-top:4px}
+.nts label{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-weight:400;color:var(--ink);font-size:15px}
+.nts input{width:22px;min-height:22px;margin-top:2px;flex:none}
+</style>
+<style>#tourn .tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}#tourn .tg .f:first-of-type{border-top:1px solid var(--line)}@media(max-width:900px){#tourn .tg{grid-template-columns:1fr}}</style>
+<div class="card" id="tourn">
+        <div class="row" style="margin-bottom:4px"><h2 style="margin:0;flex:1">大会</h2>
+        <button class="pri" id="schPick">年間スケジュールから選ぶ</button></div><p class="note" style="margin:0 0 6px" id="schNote"></p><div class="tg">
+        <div class="f"><b>大会名</b><div><input id="f-series" placeholder="予定表にない大会は、ここに大会名を入力" aria-label="大会名">
+          <div class="kai">第<button id="kaiM" aria-label="1つ減らす">−</button><input id="kai" inputmode="numeric" aria-label="第何回">回<button id="kaiP" aria-label="1つ増やす">＋</button><span class="note" id="kaiHint" style="margin:0"></span></div>
+          <div class="ttl" id="ttl"></div></div></div>
+        <div class="f"><b>開催日</b><div><input type="date" id="f-date" style="max-width:240px"></div></div>
+        <div class="f"><b>会場</b><div class="chips" id="c-venues"></div></div>
+        <div class="f"><b>参加人数</b><div class="row"><input id="f-n" inputmode="numeric" style="width:6em;text-align:right">名<span class="note" style="margin:0">会費の「参加人数」ボタンで使います（空なら大会エントリーの人数）</span></div></div>
+        </div><div class="row" style="margin-top:8px"><span style="flex:1"></span><button id="tDel">この大会を削除</button></div>
+      </div>
+      <section class="panel" id="p-ops">
+  <div class="opsw">
+    <div>
+      <div class="tot"><div><small>収入合計</small><b id="o-in">¥0</b></div><div><small>支出合計</small><b id="o-out">¥0</b></div><div class="z"><small>差引残金</small><b id="o-rest">¥0</b></div></div>
+      <div class="card">
+        <h2>運営依頼</h2>
+        <div class="ln"><b>運営担当</b><div class="chips" id="o-to"></div><span></span></div>
+        <div class="ln"><b>種目</b><div class="chips" id="o-kind"></div><span></span></div>
+        
+      </div>
+      <div class="card">
+        <h2>収入</h2>
+        <div id="o-fees"></div>
+        <div class="row" style="margin-top:8px"><button id="o-feeAdd">＋ 会費の行</button><button id="o-incAdd">＋ その他の収入（段位認定など）</button></div>
+        <div id="o-incs"></div>
+        <div class="sub"><span>収入合計</span><span id="o-in2"></span></div>
+      </div>
+      <div class="card">
+        <h2>支出</h2>
+        <div class="ln"><b id="o-vlabel">会場費</b><div class="in"><input class="n" id="o-vn" inputmode="numeric" aria-label="人/G">人/G ×<div class="chips" id="o-vp"></div></div><span class="eq" id="o-v"></span></div>
+        <div id="o-exps"></div>
+        <div class="row" style="margin:8px 0"><button id="o-expAdd">＋ その他の支出（賞典費など）</button></div>
+        <div class="ln"><b>運営費</b><div class="in">
+          <input class="t" type="time" id="o-start" aria-label="開始時刻">〜<input class="t" type="time" id="o-end" aria-label="終了時刻">
+          <span id="o-h" style="font-weight:700"></span> ×<div class="chips" id="o-rate"></div></div><span class="eq" id="o-op"></span></div>
+        <p class="note" style="margin:0">開始時刻から1時間単位で切り上げ、10時間で打ち切りで自動計算します。終了時刻は大会のあとに入れてください。</p>
+        <div class="sub"><span>支出合計</span><span id="o-out2"></span></div>
+      </div>
+      <div class="card">
+        <h2>賞典内訳</h2>
+        <div id="o-prz"></div>
+        <div class="row" style="margin-top:8px"><button id="o-przAdd">＋ 賞を追加</button></div>
+        <div class="sub"><span>賞典合計</span><span id="o-przT"></span></div>
+      </div>
+      <div class="card">
+        <h2>連絡事項</h2>
+        <div class="nts" id="o-notes"></div>
+        <label class="note" style="display:block">その他（1行ずつ）<textarea id="o-memo" rows="3" style="margin-top:4px"></textarea></label>
+      </div>
+    </div>
+    <div>
+      <div class="card" id="mailBox">
+        <div class="row"><h2 style="font-size:18px;flex:1;margin:0">PDFにしてメールで送る</h2><button id="m-edit">メール名簿を開く</button></div>
+        <div id="m-to"></div>
+        <label class="note" style="display:flex;gap:8px;align-items:center;margin:10px 0 0"><input type="checkbox" id="m-cau" checked style="width:22px;min-height:22px">「運営の注意」もPDFの2ページ目に付ける</label>
+        <div class="row" id="shareRow" style="margin-top:12px"><button id="shareBtn">閲覧用リンクを作る</button><input id="shareUrl" readonly hidden style="flex:1;min-width:200px"><button id="shareCopy" hidden>リンクをコピー</button></div>
+        <div class="row" style="margin-top:12px"><button class="pri" id="m-pdf">① PDFを保存</button><span id="m-link"></span><button id="m-copy">文面をコピー</button></div>
+        <p class="note" id="m-list" style="overflow-wrap:anywhere"></p>
+        <p class="note">②でメールアプリが開き、件名と本文が入った状態になります。①で保存したPDFを添付して送ってください（ブラウザからはファイルを自動で添付できないため）。</p>
+      </div>
+      <div class="row" style="margin-bottom:12px"><button id="o-xlsx">記入用Excel（計算式入り）</button><button id="o-png">画像にする</button><button id="o-cau">運営の注意を見る</button></div>
+      <div class="scroll"><div class="paper" id="o-prev"></div></div>
+    </div>
+  </div>
+</section>
+<style>
+.ms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+.lst{display:grid;gap:6px}
+.lst div{display:flex;gap:6px}
+.lst button{padding:0 12px}
+table.ros{border-collapse:collapse;width:100%}
+.ros td,.ros th{padding:4px;border-bottom:1px solid var(--line);text-align:left}
+.ros th{font-size:13px;color:var(--mut)}
+.ros input,.ros select{min-height:40px}
+.ros .pt{width:5em}.ros .cs{width:8em}
+</style><style>
+.ew{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:1100px){.ew{grid-template-columns:1fr}}
+.eform{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:8px;align-items:end}
+.eform label{font-size:13px;color:var(--mut);font-weight:700}
+.eform input{margin-top:4px}
+table.et{border-collapse:collapse;width:100%;font-size:15px}
+.et th{font-size:12px;color:var(--mut);text-align:left;padding:4px;border-bottom:2px solid var(--line);white-space:nowrap}
+.et td{padding:3px 4px;border-bottom:1px solid var(--line)}
+.et input,.et select{min-height:38px;padding:4px 6px}
+.et .sc{width:4.5em;text-align:center}
+.et .ok{min-height:38px;padding:0 10px;font-weight:400}
+.et .ok[aria-pressed=true]{background:var(--felt);border-color:var(--felt);color:#fff;font-weight:700}
+.et .x{min-height:38px;padding:0 10px}
+.gh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 6px}
+.gh b{font-size:17px;flex:1}
+.gh .fld{max-width:220px}
+</style>
+<style>
+#y-final[hidden],#yChk[hidden]{display:none!important}
+.yit{border-top:1px solid var(--line);padding:10px 0}
+.yit .row button{min-height:38px;padding:0 10px}
+.yit .yk{width:11em;font-weight:700}
+.yit textarea{margin-top:6px;resize:vertical}
+.yit textarea[data-auto]{background:var(--sel)}
+.yit.need{background:light-dark(#fff6d6,#3a3010);border-radius:10px;padding:10px;margin:4px -10px}
+.ytag{font-size:12px;color:var(--felt);border:1px solid var(--felt);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.ylink{min-height:36px;margin-top:6px;font-weight:400}
+#cYears button,#cSrc button{min-height:40px}
+#cSrc button[aria-pressed=false]{opacity:.55;text-decoration:line-through}
+.cm{margin:18px 0 6px;color:var(--ink);font-size:17px}.cm:first-child{margin-top:0}
+.cr{display:grid;grid-template-columns:5.2em minmax(0,1fr) 7em auto;gap:10px;align-items:center;padding:8px 0 8px 10px;border-top:1px solid var(--line);border-left:5px solid var(--line)}
+.cr .cd small{font-weight:400;color:var(--mut);font-size:12px}
+.cr .cn{display:grid}.cr .cn small{color:var(--mut);font-size:13px}
+.cr .cv2{font-size:14px;color:var(--mut)}
+.cr button{min-height:40px;padding:0 12px}
+.cr.past{opacity:.55}
+.ctag{font-size:12px;color:var(--mut);white-space:nowrap}
+.src-chubu{border-left-color:var(--felt)!important}.src-zc{border-left-color:#c8331f!important}.src-zp{border-left-color:#2b6cb0!important}.src-zs{border-left-color:#6b46c1!important}.src-tokai{border-left-color:#2c7a7b!important}.src-shiz{border-left-color:#d69e2e!important}.src-rel{border-left-color:#8a968f!important}
+#cSrc button{border-left-width:6px}
+@media(max-width:600px){.cr{grid-template-columns:4.4em minmax(0,1fr) auto}.cr .cv2{display:none}}
+body.ro #yReset,body.ro #yMailCard,body.ro #yAdd,body.ro #ycfg,body.ro #schEdBox,body.ro .yit [data-ok],body.ro .yit [data-up],body.ro .yit [data-dn],body.ro .yit [data-x]{display:none!important}
+</style>
+<section class="panel" id="p-cal">
+  <div class="card"><div class="row"><h2 style="flex:1;margin:0">年間スケジュール</h2><div class="chips" id="cYears"></div></div>
+    <div class="chips" id="cSrc" style="margin-top:12px"></div>
+    <div class="row" style="margin-top:14px"><button class="pri" id="cYoko"></button><button class="pri" id="cPoster"></button><button id="cPosterPng">ポスターを画像にする</button></div>
+    <p class="note">中部の大会の「要項・運営」を押すと、その大会の要項・エントリー・運営依頼書を作れます（アプリにまだなければ自動で作ります）。ポスターの右の欄には全日本キャロムの日程が入ります。</p></div>
+  <div class="card"><div id="cList"></div></div>
+  <details class="card" id="schEdBox"><summary style="font-weight:700;cursor:pointer">中部の予定表を直す・来年の予定表を作る（事務局）</summary>
+    <div class="scroll" id="schEd" style="margin-top:10px"></div>
+    <div class="row" style="margin-top:10px"><button id="schAdd">＋ 大会を追加</button><button class="pri" id="schNext"></button></div>
+    <p class="note">来年の予定表は、同じ月の同じ「第○日曜」に移して回を＋1します（シード・前年度優勝者は空になります）。決勝の行は大会名の最後に「 決勝」を付けます。</p>
+    <label style="display:block;margin-top:12px">ポスターの下に入れる文（1行ずつ）<textarea id="yc-foot" rows="2" style="margin-top:4px"></textarea></label></details>
+</section>
+<section class="panel on" id="p-yoko">
+  <div class="ew">
+    <div>
+      <div class="card"><div class="row"><h2 style="flex:1;margin:0">大会開催要項</h2><button id="yReset">雛形から作り直す</button></div>
+        <p class="note" id="ySrc" style="margin:4px 0 0"></p>
+        <div class="f"><b>表題</b><div><input id="y-pre" placeholder="上の行（あれば）例：第73回名古屋まつり協賛" aria-label="上の行"><div class="row" style="margin-top:8px"><span class="mut">第○回</span><input id="y-name" aria-label="大会名" style="flex:1"></div><input id="y-sub" placeholder="下の行（あれば）例：兼　代表決定戦" aria-label="下の行" style="margin-top:8px"><div class="ttl" id="y-ttl"></div></div></div>
+        <div class="f"><b>日程</b><div><label class="note" style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="y-two" style="width:22px;min-height:22px">予選と決勝の2日</label>
+          <div id="y-final" class="row" style="margin-top:8px"><span>決勝</span><input type="date" id="y-fd" style="max-width:200px"><div id="y-fv" style="min-width:180px"></div><button id="y-fdR">予定表に戻す</button><span class="note" id="y-fdN" style="margin:0"></span></div>
+          <div class="row" style="margin-top:8px"><span>集合・開始</span><input id="y-time" style="flex:1;min-width:200px" aria-label="集合・開始の時刻"></div></div></div>
+      </div>
+      <div class="card"><h2>項目</h2><p class="warn" id="yChk" hidden></p>
+        <p class="note" style="margin:0 0 8px">「自動」の項目は予定表・全日本の日程・共通の設定から入ります。書き換えると手書きになります。</p>
+        <div id="yItems"></div><div class="row" style="margin-top:10px"><button id="yAdd">＋ 項目を追加</button></div>
+        <label style="display:block;margin-top:14px">下の注意書き（1行ずつ）<textarea id="y-notes" rows="3" style="margin-top:4px"></textarea></label></div>
+      <details class="card" id="ycfg"><summary style="font-weight:700;cursor:pointer">全大会共通（申込場所・主催・時刻）</summary>
+        <label style="display:block;margin-top:10px">申込場所（1行ずつ・2027年以降の大会。2026年までの大会は「いぐち」のまま）<textarea id="yc-apply" rows="3" style="margin-top:4px"></textarea></label>
+        <label style="display:block;margin-top:10px">主催<input id="yc-host" style="margin-top:4px"></label>
+        <label style="display:block;margin-top:10px">集合・開始<input id="yc-time" style="margin-top:4px"></label></details>
+    </div>
+    <div>
+      <div class="card" id="yMailCard"><div class="row"><h2 style="font-size:18px;flex:1;margin:0">加盟店に送る</h2></div>
+        <div class="ln" style="grid-template-columns:4em minmax(0,1fr)"><b>送り先</b><div><button class="fld" type="button" id="yTo"></button></div></div>
+        <label class="note" style="display:flex;gap:8px;align-items:center;margin:8px 0 0"><input type="checkbox" id="yBcc" style="width:22px;min-height:22px">送り先をBCCにする（お互いのアドレスを見せない）</label>
+        <div class="row" style="margin-top:12px"><button class="pri" id="yPdf2">① PDFを保存</button><span id="yLink"></span><button id="yCopy">文面をコピー</button></div>
+        <p class="note">②でメールアプリが開きます。①で保存したPDFを添付して送ってください。</p></div>
+      <div class="row" style="margin-bottom:12px"><button class="pri" id="yPdf">要項をPDFで保存</button><button id="yPng">画像にする</button><button id="yYearBtn"></button></div>
+      <div class="scroll"><div class="paper" id="yPrev"></div></div>
+    </div>
+  </div>
+</section>
+<section class="panel" id="p-entry">
+  <div class="ew">
+    <div>
+      <div class="card">
+        <h2>エントリーを入れる</h2>
+        <p hidden id="eHead"></p>
+        <div class="eform">
+          <label>所属店<div id="eStore" style="margin-top:4px"></div></label>
+          <label>名前<input id="eName" list="eRoster" autocomplete="off"></label>
+          <label>CS No.<input id="eCs" inputmode="numeric"></label>
+          <label>持点<input id="ePt" inputmode="numeric"></label>
+          <button class="pri" id="eAdd">追加</button>
+        </div>
+        <datalist id="eRoster"></datalist>
+        <p class="note">前に入れた選手は、名前を選ぶとCS No.・持点・所属店が自動で入ります。</p>
+        <details style="margin-top:8px"><summary>メールの本文から貼り付けて追加</summary>
+          <textarea id="ePaste" rows="4" placeholder="1行に1人：名前　CS番号　持点（順番は自由）&#10;所属店は上で選んだ店になります"></textarea>
+          <div class="row" style="margin-top:8px"><button id="ePasteAdd">まとめて追加</button></div>
+        </details>
+      </div>
+      <div class="card">
+        <div class="row"><h2 style="flex:1;margin:0">組分け（<span id="eCount">0</span>名）</h2>
+          <span>予選</span><button id="gM" aria-label="組を減らす" style="width:44px;padding:0">−</button><b id="gN" style="min-width:2em;text-align:center">1</b>組<button id="gP" aria-label="組を増やす" style="width:44px;padding:0">＋</button>
+          <button class="pri" id="gAuto">自動で組分け</button></div>
+        <div class="row" style="margin-top:10px"><b>試合点</b><span>持点の</span><div id="ePct"></div><span id="ePctT">（切り上げ）</span></div>
+        <p class="note">自動で組分けすると、持点が均等になるように、同じ店の人がなるべく同じ組にならないように分けます。組は表の「組」でも変えられます。</p>
+        <div id="eGroups"></div>
+      </div>
+    </div>
+    <div>
+      <div class="card" id="eMailCard">
+        <div class="row"><h2 style="font-size:18px;flex:1;margin:0">全店に一斉送信</h2></div>
+        <div class="ln" style="grid-template-columns:4em minmax(0,1fr)"><b>送り先</b><div><button class="fld" type="button" id="eTo"></button></div></div>
+        <label class="note" style="display:flex;gap:8px;align-items:center;margin:8px 0 0"><input type="checkbox" id="eBcc" style="width:22px;min-height:22px">送り先をBCCにする（お互いのアドレスを見せない）</label>
+        <div class="row" style="margin-top:12px"><button class="pri" id="ePdf">① PDFを保存</button><span id="eLink"></span><button id="eCopy">文面をコピー</button></div>
+        <p class="note">②でメールアプリが開きます。①で保存したPDFを添付して送ってください。</p>
+      </div>
+      <div class="row" style="margin-bottom:12px"><button id="eXlsx">Excelで保存</button><button id="ePng">画像にする</button></div>
+      <div class="scroll"><div class="paper" id="ePrev"></div></div>
+    </div>
+  </div>
+</section>
+<section class="panel" id="p-master">
+  <div class="row" style="margin-bottom:14px"><button class="pri" data-back>← 戻る</button></div>
+  <div class="card" id="offEd"><h2>事務局・運営の注意</h2>
+    <label>差出人（上の表示）<input id="off-org"></label>
+    <label style="margin-top:10px">事務局（精算書の下に入ります）<input id="off-name"></label>
+    <label style="margin-top:10px">残金振込先（精算書に入ります。空なら載りません）<textarea id="off-bank" rows="4" placeholder="例）ゆうちょ銀行&#10;記号　&#10;番号　&#10;名義"></textarea></label>
+    <label style="margin-top:10px">運営担当者への注意（「運営の注意を見る」で画像にできます）<textarea id="off-cau" rows="10"></textarea></label></div>
+  <div class="card" id="vpCard"><h2>閲覧用の共通パスワード</h2>
+    <p class="note" style="margin:0 0 10px">事務局以外の人は、このパスワードで見るだけできます（書き込みはできません）。変えると、前のパスワードでは見られなくなります。6文字以上。</p>
+    <div class="row"><input type="password" id="vpNew" placeholder="新しい共通パスワード" autocomplete="new-password" style="flex:1;min-width:180px"><span id="vpCurW"><input type="password" id="vpCur" placeholder="前のパスワード" autocomplete="off"></span><button class="pri" id="vpSet">設定する</button></div>
+    <p class="note">2回目以降に変えるときは、前のパスワードも入れてください。</p></div>
+  <div class="card" id="hcCard"><h2>ハンディ表（試合点）</h2><p class="note" style="margin:0 0 10px">「エントリー・組分け」の試合点で選べます。大会名に表の名前が入っている大会では、最初からこの表が使われます。</p><div id="hcEd"></div><button id="hcNew" style="margin-top:10px">＋ ハンディ表を追加</button></div>
+  <div class="card" id="ctCard"><h2>メール名簿</h2>
+    <p class="note" style="margin:0 0 10px">担当者を入れておくと、宛先が1件のときのメールが「ビリヤードJIN　○○様」で始まります（空なら「○○　御中」）。</p>
+    <label class="note" style="display:block;margin:0">まとめて貼り付け（1行に1件、「店名 &lt;アドレス&gt;,担当者」の形。担当者は省略可）<textarea id="ctPaste" rows="4" style="margin-top:4px"></textarea></label>
+    <div class="row" style="margin:8px 0 14px"><button class="pri" id="ctAdd">名簿に追加</button><button data-back>← 戻る</button></div>
+    <div class="lst" id="ctEd"></div></div>
+  <div class="ms" id="optEd"></div>
+</section>
+</main>
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;place-items:center;padding:16px;z-index:9}
+.ov.on{display:grid}
+.ov .box{background:var(--card);border-radius:14px;padding:16px;max-width:min(1100px,96vw);max-height:92vh;overflow:auto;display:grid;gap:12px}
+.ov img{max-width:100%;background:#fff;border-radius:8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14201a;color:#fff;padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:10}
+.toast.on{opacity:1}
+
+</style>
+<div class="ov" id="ov"><div class="box">
+  <div class="row"><b style="flex:1">組み合わせ表の画像</b><button id="ovSave" class="pri">保存</button><button id="ovClose">閉じる</button></div>
+  <span class="note" style="margin:0">保存できない場合は、画像を長押し（右クリック）して保存してください。</span>
+  <img id="ovImg" alt="組み合わせ表">
+</div></div>
+<style>
+.fld{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;max-width:340px;text-align:left;font-weight:700;padding:0 14px}
+.fld .ph{color:var(--mut);font-weight:400}.fld .cv{color:var(--mut)}
+.pk{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:8}
+.pk.on{display:flex}
+.pk .bx{background:var(--card);border-radius:16px;width:min(440px,100%);max-height:80vh;display:flex;flex-direction:column;overflow:hidden}
+.pk .hd{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.pk .hd b{flex:1;font-size:17px}
+#pkL{overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px}#pkL>button{flex:none}
+#pkL button{text-align:left;font-weight:400;display:flex;justify-content:space-between;gap:10px;height:auto;padding:9px 14px;line-height:1.4}
+#pkL button[aria-pressed=true]{background:var(--sel);border-color:var(--felt);font-weight:700}
+#pkL button[aria-pressed=true]::after{content:"✓";color:var(--felt)}
+#pkA{display:flex;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}
+@media(max-width:600px){.pk{align-items:flex-end;padding:0}.pk .bx{border-radius:16px 16px 0 0;width:100%}}
+</style>
+<div class="pk" id="pk"><div class="bx" role="dialog" aria-modal="true" aria-labelledby="pkT">
+  <div class="hd"><b id="pkT"></b><button class="pri" id="pkDone">閉じる</button></div>
+  <div id="pkL"></div>
+  <div id="pkA"><input id="pkIn" placeholder="一覧にないものを追加" aria-label="追加する項目"><button id="pkAdd">追加</button></div>
+</div></div>
+<style>
+.gate{position:fixed;inset:0;z-index:30;background:var(--felt);display:grid;place-items:center;padding:16px}
+.gate[hidden]{display:none}
+.gate .bx{background:var(--card);border-radius:16px;padding:24px;width:min(400px,100%);display:grid;gap:12px}
+.gate h2{margin:0;font-size:22px}
+body.ro #tNew,body.ro #tCopy,body.ro #tDel,body.ro [data-t=master],body.ro #mailBox,body.ro #eMailCard,body.ro #schPick,body.ro #schNote,body.ro details{display:none!important}
+body.ro main input:disabled,body.ro main select:disabled{background:transparent;border-color:transparent;color:var(--ink);opacity:1}
+body.ro main button:disabled{opacity:.55;cursor:default}
+</style>
+<div class="gate" id="gate" hidden><div class="bx">
+  <img src="nba-mark.png" alt="" style="width:64px;display:block;margin:0 auto 8px"><h2 style="text-align:center">NBA中部支部 大会運営</h2>
+  <p class="note" style="margin:0">共通パスワードを入れると、大会の内容を見られます。</p>
+  <input type="password" id="gPw" placeholder="共通パスワード" autocomplete="current-password" aria-label="共通パスワード">
+  <button class="pri" id="gGo">見る</button>
+  <p class="note" id="gMsg" style="margin:0;color:var(--red)"></p>
+  <div style="border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px">
+    <button id="gAdmin">事務局の方：Googleでログイン</button>
+    <button id="gLocal" style="font-weight:400">この端末だけで使う（共有しない）</button>
+  </div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nk=s=>String(s??'').normalize('NFKC').replace(/\s+/g,' ').trim();
+const uid=()=>{const a=new Uint8Array(12);(window.crypto||{getRandomValues:x=>x.map(()=>Math.random()*256|0)}).getRandomValues(a);return Array.from(a,b=>b.toString(36).padStart(2,'0')).join('')};
+const SHARE=(location.hash.match(/^#t=([a-z0-9]{20,})$/)||[])[1]||null;
+const KEY='nba-chubu-unei-v1';const ORG='日本ビリヤード協会　中部支部';
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1900)}
+const APP=document.documentElement.dataset.app==='unei'?'unei':'main';const APP_TABS=APP==='unei'?['entry','ops','master']:['cal','yoko','master'];const HOME_TAB=APP==='unei'?'entry':'cal';
+let RO=false,fdb=null,fauth=null,ADMIN=false,SYNCED={},syncT=null,pendingRender=false,unsub=[];
+let db={cur:null,list:{},org:ORG};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.list)db=Object.assign(db,s)}catch(e){}
+function save(){if(RO)return;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}syncSoon()}
+if(!db.opts)db.opts={series:['球王戦','スリークッションセントラルカップ'],venues:['Dr.CAROM','ＲＥＳＴ','ＪＩＮ','コメット']};
+function blank(info){return{id:uid(),info:Object.assign({series:'',kai:1,title:'',date:'',venue:''},info||{}),n:''}}
+if(!db.cur||!db.list[db.cur]){const t=blank({series:'球王戦',kai:1,date:'2026-04-12'});db.list[t.id]=t;db.cur=t.id}
+let T=db.list[db.cur];
+function titleOf(t){return t.info.series?`第${t.info.kai}回${t.info.series}`:'（大会名未選択）'}
+function syncDerived(){T.info.title=titleOf(T)}
+function fmtDate(s){if(!s)return'';const[y,m,d]=s.split('-').map(Number);const dt=new Date(y,m-1,d);return `${y}年${m}月${d}日（${'日月火水木金土'[dt.getDay()]}）`}
+const MONEY=['feePrices','venuePrices','opRates'];
+const lab=(key,v)=>MONEY.includes(key)&&/^\d+$/.test(v)?'¥'+Number(v).toLocaleString('ja-JP'):v;
+let PK=null;
+function openPicker(p){PK=p;$('#pkT').textContent=p.title||'選んでください';renderPicker();$('#pk').classList.add('on');setTimeout(()=>{const s=$('#pkL [aria-pressed=true]')||(p.scrollTo!=null&&$(`#pkL [data-i="${p.scrollTo}"]`));if(s)s.scrollIntoView({block:p.scrollTo!=null&&!$('#pkL [aria-pressed=true]')?'start':'nearest'})},0)}
+function renderPicker(){const p=PK;const sel=p.multi?p.value():[p.value];
+  $('#pkL').innerHTML=p.options().map((o,i)=>`<button data-i="${i}" aria-pressed="${sel.includes(o.v)}">${esc(o.label)}</button>`).join('')||'<p class="note">まだありません</p>';
+  $('#pkA').style.display=p.addKey?'':'none';$('#pkDone').textContent=p.multi?'完了':'閉じる'}
+function closePicker(){const p=PK;$('#pk').classList.remove('on');PK=null;if(p&&p.multi&&p.onClose)p.onClose()}
+function chips(el,key,val,onPick,opt={}){const list=db.opts[key];
+  el.innerHTML=`<button class="fld" type="button">${val?esc(lab(key,val)):'<span class="ph">選んでください</span>'}<span class="cv">▾</span></button>`;
+  el.onclick=()=>openPicker({title:opt.title||el.closest('.ln,.f')?.querySelector('b')?.textContent||'選んでください',options:()=>list.filter(Boolean).map(v=>({v,label:lab(key,v)})),value:val,addKey:key,onPick:v=>{closePicker();onPick(v)}})}
+const SVGCSS=`<style>text{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;fill:#14201a}.h1{font-size:22px;font-weight:700}.h2{font-size:14px;fill:#4b5a52}.sec{font-size:16px;font-weight:700}.rd{font-size:12px;font-weight:700;fill:#4b5a52}.no{font-size:11px;fill:#0c5a3a;font-weight:700}.n{font-size:14px}.n.w{font-weight:700}.s{font-size:10px;fill:#6b7a72}.pt{font-size:13px;font-weight:700;fill:#0c5a3a}.d{font-size:12px;fill:#8a968f}.q{font-size:12px;fill:#c8331f;font-weight:700}</style>`;
+async function makePng(doc){
+  const d=doc;const img=new Image();const url=URL.createObjectURL(new Blob([d.str],{type:'image/svg+xml'}));
+  await new Promise((ok,ng)=>{img.onload=ok;img.onerror=ng;img.src=url});const sc=2;const c=document.createElement('canvas');c.width=d.w*sc;c.height=d.h*sc;const x=c.getContext('2d');x.scale(sc,sc);x.drawImage(img,0,0);URL.revokeObjectURL(url);
+  pngBlob=await new Promise(r=>c.toBlob(r,'image/png'));$('#ovImg').src=URL.createObjectURL(pngBlob);$('#ov').classList.add('on')}
+$('#ovClose').onclick=()=>$('#ov').classList.remove('on');
+let dl=null;$('#ovSave').onclick=async()=>{const fn=`${(T.info.title||'大会').replace(/[^\p{L}\p{N} _.-]/gu,'')}.png`;
+  if(!dl){toast('画像を長押しして保存してください');return}try{await dl.save({filename:fn,data:pngBlob});toast('保存しました')}catch(e){toast('保存されませんでした。画像を長押しして保存できます')}};
+const plainDl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
+if(!(window.claude&&claude.use))dl=plainDl;
+(async()=>{try{if(window.claude&&claude.use)dl=await claude.use('downloads')}catch(e){}})();
+/* 依頼書の切替 */
+function renderList(){const ts=Object.values(db.list).sort((a,b)=>(b.info.date||'').localeCompare(a.info.date||''));
+  $('#tList').innerHTML=ts.map(t=>`<option value="${esc(t.id)}"${t.id===T.id?' selected':''}>${esc(t.info.date||'日付未定')}　${esc(titleOf(t))}</option>`).join('')}
+function nextKai(series){const ks=Object.values(db.list).filter(t=>t.info.series===series&&t.id!==T.id).map(t=>+t.info.kai||0);return ks.length?Math.max(...ks)+1:null}
+$('#tList').onchange=e=>{T=db.list[e.target.value];db.cur=T.id;save();renderAll()};
+$('#tNew').onclick=()=>{T=blank();db.list[T.id]=T;db.cur=T.id;save();renderAll()};
+$('#tCopy').onclick=()=>{const o=T;const t=blank({...o.info,kai:(+o.info.kai||0)+1,date:''});if(o.ops){t.ops=JSON.parse(JSON.stringify(o.ops));t.ops.end='';t.ops.fees.forEach(f=>f.n='');t.ops.vn=''}T=t;db.list[t.id]=t;db.cur=t.id;save();renderAll();toast(`第${t.info.kai}回を作りました（人数と終了時刻は空です）`)};
+let delArm=0;$('#tDel').onclick=e=>{if(!delArm){delArm=1;e.target.textContent='本当に削除する？もう一度押す';setTimeout(()=>{delArm=0;e.target.textContent='この大会を削除'},3000);return}
+  delete db.list[T.id];T=Object.values(db.list)[0]||blank();db.list[T.id]=T;db.cur=T.id;save();delArm=0;e.target.textContent='この大会を削除';renderAll()};
+let lastTab=HOME_TAB;function tab(n){if(!APP_TABS.includes(n))n=HOME_TAB;if(n!=='master')lastTab=n;$('#tourn').style.display=n==='master'||n==='cal'?'none':'';document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===n));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+n));n==='ops'?renderAll():n==='entry'?renderEntry():n==='yoko'?renderYoko():n==='cal'?renderCal():renderMaster();window.scrollTo(0,0)}
+$('#tabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(b)tab(b.dataset.t)};
+function renderInfo(){syncDerived();const I=T.info;
+  if(document.activeElement!==$('#f-series'))$('#f-series').value=I.series||'';
+  chips($('#c-venues'),'venues',I.venue,v=>{I.venue=v;commit()});
+  $('#kai').value=I.kai;const k=nextKai(I.series);$('#kaiHint').textContent=k?`前回は第${k-1}回`:'';$('#ttl').textContent=titleOf(T);$('#f-date').value=I.date||'';$('#f-n').value=T.n||'';$('#f-n').placeholder=T.entry&&T.entry.players.length?String(T.entry.players.length):'';$('#orgLine').textContent=db.org||ORG}
+function commit(){syncDerived();save();renderAll()}
+$('#kai').addEventListener('input',e=>{T.info.kai=Math.max(1,parseInt(nk(e.target.value))||1);syncDerived();save();$('#ttl').textContent=titleOf(T);renderList();opsTotals()});
+$('#kaiM').onclick=()=>{T.info.kai=Math.max(1,(+T.info.kai||1)-1);commit()};$('#kaiP').onclick=()=>{T.info.kai=(+T.info.kai||0)+1;commit()};
+$('#f-date').onchange=e=>{T.info.date=e.target.value;commit()};
+$('#f-series').addEventListener('input',e=>{T.info.series=e.target.value.trim();syncDerived();save();$('#ttl').textContent=titleOf(T);renderList();opsTotals()});
+$('#f-series').addEventListener('change',()=>{const k=nextKai(T.info.series);if(k&&T.info.kai<=1){T.info.kai=k;commit()}});
+$('#f-n').addEventListener('input',e=>{T.n=nk(e.target.value);save()});
+function renderMaster(){renderOffice();renderHc();$('#ctEd').innerHTML=(db.contacts.length?'<div class="row note" style="margin:0"><span style="flex:1;min-width:120px">店名・名前</span><span style="flex:1;min-width:100px">担当者</span><span style="flex:2;min-width:180px">メールアドレス</span><span style="width:44px"></span></div>':'')+db.contacts.map((c,i)=>`<div class="row" data-i="${i}"><input data-k="name" value="${esc(c.name)}" aria-label="店名・名前" style="flex:1;min-width:120px"><input data-k="person" value="${esc(c.person||'')}" placeholder="担当者" aria-label="担当者" style="flex:1;min-width:100px"><input data-k="email" type="email" value="${esc(c.email)}" aria-label="メールアドレス" style="flex:2;min-width:180px"><button data-x aria-label="消す">×</button></div>`).join('')||'<p class="note">まだありません。</p>';$('#off-org').value=db.org||ORG;const L=[['venues','会場'],['operators','運営担当'],['kinds','種目'],['feePrices','会費の単価'],['venuePrices','会場費の単価'],['opRates','運営費の時給'],['incItems','その他の収入'],['expItems','その他の支出'],['noteItems','連絡事項']];
+  $('#optEd').innerHTML=L.map(([k,t])=>`<div class="card" style="margin:0"><h2 style="font-size:18px">${t}の選択肢</h2><div class="lst" data-k="${k}">${db.opts[k].map((v,i)=>`<div><input value="${esc(v)}" data-i="${i}" aria-label="${t}"><button data-d="${i}" aria-label="消す">×</button></div>`).join('')}<button data-a>＋ 追加</button></div></div>`).join('')}
+$('#ctAdd').onclick=()=>{let n=0,u=0;$('#ctPaste').value.split(/\n/).forEach(line=>{const m=/^\s*[,、]?\s*(.*?)\s*<\s*([^<>\s]+@[^<>\s]+)\s*>\s*[,、]?\s*(.*)$/.exec(line)||(/^\s*([^\s<>,@]+@[^\s<>,]+)\s*[,、]?\s*(.*)$/.exec(line)&&[0,'',RegExp.$1,RegExp.$2]);if(!m)return;
+    const email=m[2].trim(),name=(m[1]||'').replace(/^"|"$/g,'').trim()||email,person=(m[3]||'').replace(/[,、]+$/,'').replace(/様$/,'').trim();
+    const ex=db.contacts.find(c=>c.email.toLowerCase()===email.toLowerCase());if(ex){ex.name=name;if(person)ex.person=person;u++}else{db.contacts.push({name,person,email});n++}});
+  $('#ctPaste').value='';save();renderMaster();toast(n||u?`${n}件追加・${u}件更新しました`:'追加できるアドレスがありませんでした')};
+$('#ctEd').addEventListener('change',e=>{const r=e.target.closest('[data-i]');if(!r||!e.target.dataset.k)return;db.contacts[+r.dataset.i][e.target.dataset.k]=e.target.value.trim();save()});
+$('#ctEd').addEventListener('click',e=>{if(!e.target.closest('[data-x]'))return;db.contacts.splice(+e.target.closest('[data-i]').dataset.i,1);save();renderMaster()});
+$('#off-org').oninput=e=>{db.org=e.target.value;save();$('#orgLine').textContent=e.target.value};
+$('#optEd').addEventListener('change',e=>{const l=e.target.closest('[data-k]');if(e.target.dataset.i==null)return;db.opts[l.dataset.k][+e.target.dataset.i]=e.target.value.trim();save()});
+$('#optEd').addEventListener('click',e=>{const l=e.target.closest('[data-k]');if(!l)return;const a=db.opts[l.dataset.k];if(e.target.closest('[data-d]'))a.splice(+e.target.closest('[data-d]').dataset.d,1);else if(e.target.closest('[data-a]'))a.push('');else return;save();renderMaster()});
+
+/* ---------- 6 運営依頼・精算 ---------- */
+const yen=v=>{const n=Math.round(+v||0);return(n<0?'−':'')+'¥'+Math.abs(n).toLocaleString('ja-JP')};
+const NOTES=['試合票は試合会場で作成して下さい。','運営費の残金を事務局（下記）へ振込みお願いします（振込手数料は会場持ちでお願いします）','成績表にも終了時間を入力してこのファイルとあわせて事務局までメールでお送りください。','朝、念のため各選手の試合点数確認お願いいたします。','会場費・運営費の領収書お願いいたします。','第1ゲームのみ5ショット練習','ＣＳは全員有効確認済みです。','会場の写真。参加者全員、入賞者の写真をお願いいたします。市や県の報告書に使います。'];
+const CAUTION=`運営担当者　様
+
+・欠席者が出た場合、全試合不戦敗（取組表は繰り上げて作成し直す。）
+　　試合15分に間に合わない場合、注意だけして下さい。
+　　試合開始に間に合わない場合、リーグ戦は理由にかかわらず全試合不戦敗
+　　（成績表は、背番号を繰り上げて作成し直して下さい。）
+・第1ゲームのみ、5ショット練習（大会によって3ショット、又は練習なし）。
+
+・選手は、携帯電話の音の出ないようにして下さい。
+★選手はレフリーまたは対戦相手以外のものと接触及び会話は禁止。
+・初球、裏突きは、相手選手がセットする。間違ってボールを触ってもペナルティなし
+・バンキングは、相手がワンクッションのあと、テーブルのセンターに達するまでに
+　　バンキングを行わない場合、そのバンキングは負けとなります。
+★得点はボールが当たってからコールして下さい。先取はしないで下さい。
+★モアのカウントは、得点のあとに3モア・2モア・1モア・一あがり等。
+　　モアのコールはそれぞれ1回のみにして下さい。
+★対戦票の記入は、ゲームセット後お願いします。
+★ミスキューは方向ミス（ジャンプ）は、ファール。玉の動きが自然なら少し音がしてもセーフ。
+・タッチ・場外ファールは、立直し自由。（3Cは所定の位置・その他の競技は初球）
+・玉違いは、最終ショットが無効、それ以前の点数は有効。
+　（ゲームセットの声がかかってからのクレームは、ゲームの終了が優先される。）
+・運営者・他の選手・観戦者は、玉違い・得点有無の判定ができない。
+・判定が難しい場合、最終的に突き手不利。抗議がある場合は運営責任者と協議する。
+・取組表に成績を記入し選手2人に確認のサインをお願いして下さい。
+・選手方は、成績発表までに成績表で確認をお願いいたします。
+　　表彰式終了時点で成績を確定いたします。
+★決勝の辞退は月曜２４時以降は欠席扱い（会費必要）とし繰上げは金曜２４時
+　　まで、それ以降繰上げしない。
+
+・運営の服装は全ての大会、ネクタイ着用
+・コーヒー等試合中に出さない。（開始時持って行くのはOK）
+・食事場所は気をつけてください。
+★朝9時に　　　　　に運営準備確認の電話をして下さい。
+・成績表・取組表は、事務局・運営者又は試合会場店舗が作成する。
+・試合終了時刻を成績表に記入し、事務局にメール（FAX）して下さい。
+・清算は会場費・運営費等の領収書と共に、キャロム事務局までお願いします。
+
+大会での運営の仕方
+・朝、整列＜開会宣言＞　｢第○回○○大会決勝を始めます｣
+・優勝杯返還、レプリカ贈呈（アマ選手権・球王戦）
+・試合方法・注意等発表（参加総人数、試合点数、予選通過人数　等）
+・賞典費の発表
+・試合開始（バンキング用意、開始）
+・試合終了
+・成績発表（予選通過者、次点、決勝会場）
+・表彰（決勝）
+・整列＜閉会宣言＞　｢第○回○○大会決勝を終了します｣
+
+（社）日本ビリヤード協会中部支部　ｷｬﾛﾑ事務局`;
+{const o=db.opts;o.operators=o.operators||['奥村'];o.kinds=o.kinds||['３C','ボークライン','四つ球'];o.feePrices=o.feePrices||['4500','4000','3000','2000'];o.venuePrices=o.venuePrices||['900','1000','1300'];o.opRates=o.opRates||['1000','500'];
+  o.incItems=o.incItems||['段位認定','広告料'];o.expItems=o.expItems||['賞典費','賞状・盾','振込手数料'];o.noteItems=o.noteItems||NOTES.slice();
+  db.contacts=db.contacts||[];
+  db.office=db.office||{name:'日本ビリヤード協会中部支部　キャロム大会事務局',bank:''};if(db.caution==null)db.caution=CAUTION}
+function ops(){if(!T.ops)T.ops={to:'',kind:/スリー|3C|３Ｃ/i.test(T.info.div)?'３C':'',fees:[{n:'',p:'4500'}],incs:[],vn:'',vp:'900',exps:[],start:'10:00',end:'',rate:'1000',prz:['1位','2位','3位','4位','3賞'].map(l=>({l,n:l==='3賞'?'':1,a:''})),notes:NOTES.slice(0,3),memo:''};return T.ops}
+function hoursOf(o){if(!o.start||!o.end)return 0;const m=t=>{const[h,mm]=t.split(':').map(Number);return h*60+mm};let d=m(o.end)-m(o.start);if(d<=0)return 0;return Math.min(10,Math.ceil(d/60))}
+function calc(o){const fee=o.fees.reduce((s,f)=>s+(+f.n||0)*(+f.p||0),0),inc=o.incs.reduce((s,x)=>s+(+x.a||0),0),venue=(+o.vn||0)*(+o.vp||0),exp=o.exps.reduce((s,x)=>s+(+x.a||0),0),h=hoursOf(o),op=h*(+o.rate||0);
+  const tin=fee+inc,tout=venue+exp+op;return{tin,tout,rest:tin-tout,venue,h,op,prz:o.prz.reduce((s,p)=>s+(+p.n||0)*(+p.a||0),0)}}
+function chipRow(el,key,val,pick){chips(el,key,val,pick)}
+function renderOps(){syncDerived();const o=ops();const I=T.info;
+  chipRow($('#o-to'),'operators',o.to,v=>{o.to=v;opsSave(1)});
+  chipRow($('#o-kind'),'kinds',o.kind,v=>{o.kind=v;opsSave(1)});
+    $('#o-fees').innerHTML=o.fees.map((f,i)=>`<div class="ln" data-a="fees" data-i="${i}"><b>会費</b><div class="in"><input class="n" data-k="n" value="${esc(f.n)}" inputmode="numeric" aria-label="人数">人 ×<div class="chips" data-chip="feePrices" data-k="p"></div>${i===0?`<button class="x" data-fill title="参加人数を入れる">参加人数</button>`:`<button class="x" data-del aria-label="行を消す">×</button>`}</div><span class="eq">${yen((+f.n||0)*(+f.p||0))}</span></div>`).join('');
+  $('#o-incs').innerHTML=o.incs.map((x,i)=>`<div class="ln" data-a="incs" data-i="${i}"><b>その他</b><div class="in"><div class="chips" data-chip="incItems" data-k="w"></div><input class="n" data-k="a" value="${esc(x.a)}" inputmode="numeric" aria-label="金額" placeholder="金額">円<button class="x" data-del aria-label="行を消す">×</button></div><span class="eq">${yen(x.a)}</span></div>`).join('');
+  $('#o-vlabel').textContent=`会場費（${o.kind||'種目'}）`;$('#o-vn').value=o.vn;chipRow($('#o-vp'),'venuePrices',o.vp,v=>{o.vp=v;opsSave(1)});
+  $('#o-exps').innerHTML=o.exps.map((x,i)=>`<div class="ln" data-a="exps" data-i="${i}"><b>その他</b><div class="in"><div class="chips" data-chip="expItems" data-k="w"></div><input class="n" data-k="a" value="${esc(x.a)}" inputmode="numeric" aria-label="金額" placeholder="金額">円<button class="x" data-del aria-label="行を消す">×</button></div><span class="eq">${yen(x.a)}</span></div>`).join('');
+  $('#o-start').value=o.start;$('#o-end').value=o.end;chipRow($('#o-rate'),'opRates',o.rate,v=>{o.rate=v;opsSave(1)});
+  $('#o-prz').innerHTML=o.prz.map((p,i)=>`<div class="ln" data-a="prz" data-i="${i}"><b><input data-k="l" value="${esc(p.l)}" aria-label="賞の名前" style="min-height:40px"></b><div class="in"><input class="n" data-k="n" value="${esc(p.n)}" inputmode="numeric" aria-label="人数">名 ×<input class="n" data-k="a" value="${esc(p.a)}" inputmode="numeric" aria-label="金額" placeholder="金額" style="width:7em">円<button class="x" data-del aria-label="行を消す">×</button></div><span class="eq">${yen((+p.n||0)*(+p.a||0))}</span></div>`).join('');
+  document.querySelectorAll('#p-ops [data-chip]').forEach(el=>{const ln=el.closest('[data-a]');const row=o[ln.dataset.a][+ln.dataset.i];const k=el.dataset.k;chips(el,el.dataset.chip,row[k],v=>{row[k]=v;opsSave(1)})});
+  $('#o-notes').innerHTML=db.opts.noteItems.filter(Boolean).map(n=>`<label><input type="checkbox" value="${esc(n)}"${o.notes.includes(n)?' checked':''}>${esc(n)}</label>`).join('');$('#o-memo').value=o.memo;
+  opsTotals()}
+function opsTotals(){const o=ops(),c=calc(o);$('#o-in').textContent=$('#o-in2').textContent=yen(c.tin);$('#o-out').textContent=$('#o-out2').textContent=yen(c.tout);$('#o-rest').textContent=yen(c.rest);
+  $('#o-v').textContent=yen(c.venue);$('#o-h').textContent=o.end?`${c.h}h`:'—h';$('#o-op').textContent=yen(c.op);$('#o-przT').textContent=yen(c.prz);
+  renderMail();const d=opsSvg();$('#o-prev').innerHTML=d.str.replace('<svg ',`<svg style="width:100%;max-width:${d.w}px;height:auto" `)}
+function opsSave(full){save();full?renderOps():opsTotals()}
+$('#p-ops').addEventListener('input',e=>{const t=e.target;const o=ops();const ln=t.closest('[data-a]');
+  if(ln&&t.dataset.k){const row=o[ln.dataset.a][+ln.dataset.i];row[t.dataset.k]=t.dataset.k==='l'?t.value:nk(t.value);const eq=ln.querySelector('.eq');if(eq){const a=ln.dataset.a;eq.textContent=yen(a==='fees'?(+row.n||0)*(+row.p||0):a==='prz'?(+row.n||0)*(+row.a||0):row.a)}opsSave(0);return}
+  if(t.id==='o-vn'){o.vn=nk(t.value);opsSave(0)}else if(t.id==='o-start'||t.id==='o-end'){o[t.id.slice(2)]=t.value;opsSave(0)}else if(t.id==='o-memo'){o.memo=t.value;opsSave(0)}
+  else if(t.type==='checkbox'){o.notes=[...document.querySelectorAll('#o-notes input:checked')].map(x=>x.value);opsSave(0)}});
+$('#p-ops').addEventListener('click',e=>{const o=ops();const ln=e.target.closest('[data-a]');
+  if(ln&&e.target.closest('[data-del]')){o[ln.dataset.a].splice(+ln.dataset.i,1);opsSave(1);return}
+  if(ln&&e.target.closest('[data-fill]')){o.fees[0].n=String((+T.n||(T.entry?T.entry.players.length:0)));opsSave(1);return}});
+$('#o-feeAdd').onclick=()=>{ops().fees.push({n:'',p:db.opts.feePrices[0]||''});opsSave(1)};
+$('#o-incAdd').onclick=()=>{ops().incs.push({w:db.opts.incItems[0]||'',a:''});opsSave(1)};
+$('#o-expAdd').onclick=()=>{ops().exps.push({w:db.opts.expItems[0]||'',a:''});opsSave(1)};
+$('#o-przAdd').onclick=()=>{ops().prz.push({l:'',n:1,a:''});opsSave(1)};
+
+function opsLines(){const o=ops(),c=calc(o),I=T.info;const L=[];
+  o.fees.forEach(f=>L.push(['収入','会費',`${f.n||''}人 × ${yen(f.p)}`,(+f.n||0)*(+f.p||0)]));
+  o.incs.forEach(x=>L.push(['収入',x.w||'その他','',+x.a||0]));
+  const E=[['支出',`会場費（${o.kind||''}）`,`${o.vn||''}人/G × ${yen(o.vp)}`,c.venue]];o.exps.forEach(x=>E.push(['支出',x.w||'その他','',+x.a||0]));
+  E.push(['支出','運営費',`${o.end?c.h:''}h × ${yen(o.rate)}（${o.start||'10:00'}〜${o.end||'　:　'}）`,c.op]);return{L,E,c,o,I}}
+function opsSvg(){const{L,E,c,o,I}=opsLines();const W=720,x0=36;let y=44,s='';
+  s+=`<text x="${x0}" y="${y}" class="h1">${esc(o.to?o.to+'様':'運営担当者様')}${o.kind?'（'+esc(o.kind)+'）':''}</text><text x="${W-x0}" y="${y}" text-anchor="end" class="h2">${esc(fmtDate(I.date))}</text>`;y+=28;
+  s+=`<text x="${x0}" y="${y}" class="n">${esc(I.title)}　大会運営お願いします</text>`;y+=16;if(I.venue){y+=4;s+=`<text x="${x0}" y="${y+4}" class="h2">会場：${esc(I.venue)}　エントリー${(+T.n||(T.entry?T.entry.players.length:0))}名</text>`;y+=10}
+  const sec=(name,rows,tot,tl)=>{y+=28;s+=`<rect x="${x0}" y="${y-16}" width="5" height="20" fill="#0c5a3a"/><text x="${x0+12}" y="${y}" class="sec">${name}</text>`;y+=10;
+    rows.forEach(r=>{y+=26;s+=`<text x="${x0+12}" y="${y}" class="n">${esc(r[1])}</text><text x="${x0+190}" y="${y}" class="h2">${esc(r[2])}</text><text x="${W-x0}" y="${y}" text-anchor="end" class="n">${yen(r[3])}</text><line x1="${x0}" y1="${y+8}" x2="${W-x0}" y2="${y+8}" stroke="#ddd"/>`});
+    y+=28;s+=`<text x="${W-x0-150}" y="${y}" class="sec">${tl}</text><text x="${W-x0}" y="${y}" text-anchor="end" class="sec">${yen(tot)}</text>`};
+  sec('収入',L,c.tin,'収入合計：');sec('支出',E,c.tout,'支出合計：');y+=10;s+=`<text x="${x0+12}" y="${y+8}" class="d">運営費は${esc(o.start||'10:00')}から1時間単位切り上げ・10時間打ち切り</text>`;
+  y+=46;s+=`<rect x="${W-x0-300}" y="${y-28}" width="300" height="42" fill="#fff2b8" stroke="#2d3a33"/><text x="${W-x0-288}" y="${y}" class="sec">差引残金 ＝</text><text x="${W-x0-12}" y="${y}" text-anchor="end" class="h1">${yen(c.rest)}</text>`;
+  y+=40;s+=`<rect x="${x0}" y="${y-16}" width="5" height="20" fill="#0c5a3a"/><text x="${x0+12}" y="${y}" class="sec">賞典内訳</text>`;y+=6;
+  o.prz.forEach(p=>{y+=24;s+=`<text x="${x0+12}" y="${y}" class="n">${esc(p.l)}</text><text x="${x0+190}" y="${y}" class="h2">${esc(p.n||'')}名 × ${p.a?yen(p.a):''}</text><text x="${W-x0}" y="${y}" text-anchor="end" class="n">${yen((+p.n||0)*(+p.a||0))}</text>`});
+  y+=26;s+=`<text x="${W-x0-150}" y="${y}" class="sec">合計</text><text x="${W-x0}" y="${y}" text-anchor="end" class="sec">${yen(c.prz)}</text>`;
+  const notes=[...o.notes,...(o.memo||'').split('\n').map(t=>t.trim()).filter(Boolean)];y+=20;
+  notes.forEach(n=>{y+=22;s+=`<text x="${x0}" y="${y}" class="n">＊ ${esc(n)}</text>`});
+  y+=36;s+=`<text x="${x0}" y="${y}" class="n">${esc(db.office.name)}</text>`;
+  if(db.office.bank){y+=28;s+=`<text x="${x0}" y="${y}" class="sec">■残金振込先</text>`;db.office.bank.split('\n').forEach(l=>{y+=22;s+=`<text x="${x0}" y="${y}" class="n">${esc(l)}</text>`})}
+  y+=30;return{str:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${y}" viewBox="0 0 ${W} ${y}"><rect width="100%" height="100%" fill="#fff"/>${SVGCSS}${s}</svg>`,w:W,h:y}}
+function textSvg(txt){const L=txt.split('\n');const W=760,y0=40,lh=24;const h=y0+L.length*lh+30;
+  return{str:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${h}" viewBox="0 0 ${W} ${h}"><rect width="100%" height="100%" fill="#fff"/>${SVGCSS}${L.map((l,i)=>`<text x="36" y="${y0+i*lh}" class="${/^★/.test(l)?'q':'n'}">${esc(l)}</text>`).join('')}</svg>`,w:W,h}}
+
+/* PDF・メール */
+function canvasOf(d){return new Promise((ok,ng)=>{const img=new Image();const url=URL.createObjectURL(new Blob([d.str],{type:'image/svg+xml'}));img.onload=()=>{const sc=2;const c=document.createElement('canvas');c.width=d.w*sc;c.height=d.h*sc;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.scale(sc,sc);x.drawImage(img,0,0);URL.revokeObjectURL(url);ok(c)};img.onerror=ng;img.src=url})}
+function addPages(pdf,c,first){const PW=210,PH=297,M=10,W=PW-M*2;const pxPerMm=c.width/W;const pageH=Math.floor((PH-M*2)*pxPerMm);
+  for(let y=0,i=0;y<c.height;y+=pageH,i++){const h=Math.min(pageH,c.height-y);const part=document.createElement('canvas');part.width=c.width;part.height=h;part.getContext('2d').drawImage(c,0,y,c.width,h,0,0,c.width,h);
+    if(!(first&&i===0))pdf.addPage();pdf.addImage(part.toDataURL('image/jpeg',0.92),'JPEG',M,M,W,h/pxPerMm)}}
+function pdfName(){return `${(T.info.title||'大会').replace(/[^\p{L}\p{N} _.-]/gu,'')}運営依頼書.pdf`}
+async function makePdf(){if(!window.jspdf){toast('PDF機能を準備中です。少し待ってもう一度');return null}
+  const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});addPages(pdf,await canvasOf(opsSvg()),true);
+  if($('#m-cau').checked&&db.caution)addPages(pdf,await canvasOf(textSvg(db.caution)),false);return pdf.output('blob')}
+function mailText(){const o=ops(),c=calc(o),I=T.info;const sub=`${I.title}　運営依頼書`;
+  const tos=db.contacts.filter(c=>mailMap(o)[c.email]==='to');const greet=tos.length===1?`${tos[0].name}　${tos[0].person?tos[0].person+'様':'御中'}`:(o.to?o.to+'様':'運営担当者様');
+  const body=`${greet}\n\nお疲れさまです。\n${fmtDate(I.date)||''}　${I.title}${I.venue?'（会場：'+I.venue+'）':''}の運営をお願いいたします。\n運営依頼書をPDFで添付しますのでご確認ください。\n${shareLine()}\n収入合計　${yen(c.tin)}\n支出合計　${yen(c.tout)}\n差引残金　${yen(c.rest)}\n\n大会後、終了時間を記入のうえ事務局までお送りください。\nよろしくお願いいたします。\n\n${db.office.name}`;return{sub,body}}
+const KINDS=[['to','宛先'],['cc','CC'],['bcc','BCC']];
+function mailMap(o){if(!o.mail){o.mail={};(o.mailTo||[]).forEach(e=>o.mail[e]='to');delete o.mailTo}return o.mail}
+function renderMail(){const o=ops();const M=mailMap(o);const C=db.contacts;
+  $('#m-to').innerHTML=C.length?KINDS.map(([k,l])=>{const names=C.filter(c=>M[c.email]===k).map(c=>c.name);return `<div class="ln" style="grid-template-columns:4em minmax(0,1fr)"><b>${l}</b><div><button class="fld" type="button" data-kind="${k}">${names.length?esc(names.join('、')):'<span class="ph">選んでください（複数可）</span>'}<span class="cv">▾</span></button></div></div>`}).join(''):'<span class="note" style="margin:0">送り先がまだありません。右上の「メール名簿を開く」から登録してください。</span>';
+  const pick=k=>C.filter(c=>M[c.email]===k).map(c=>c.email);const to=pick('to'),cc=pick('cc'),bcc=pick('bcc');const{sub,body}=mailText();
+  const q=[cc.length&&'cc='+cc.map(encodeURIComponent).join(','),bcc.length&&'bcc='+bcc.map(encodeURIComponent).join(','),'subject='+encodeURIComponent(sub),'body='+encodeURIComponent(body)].filter(Boolean).join('&');
+  const n=to.length+cc.length+bcc.length;
+  $('#m-link').innerHTML=n?`<a class="mlink" href="mailto:${to.map(encodeURIComponent).join(',')}?${q}"><button tabindex="-1">② メールを開く（${n}件）</button></a>`:`<span class="note" style="margin:0">送り先を選ぶと「② メールを開く」が出ます</span>`;
+  $('#m-list').innerHTML=[['宛先',to],['CC',cc],['BCC',bcc]].filter(x=>x[1].length).map(([l,a])=>`${l}：${esc(a.join(', '))}`).join('<br>')}
+
+$('#pk').addEventListener('click',e=>{if(e.target.id==='pk'){closePicker();return}const b=e.target.closest('#pkL [data-i]');if(!b||!PK)return;const o=PK.options()[+b.dataset.i];PK.onPick(o.v);if(PK&&PK.multi)renderPicker()});
+$('#pkDone').onclick=()=>closePicker();
+$('#pkAdd').onclick=()=>{const v=$('#pkIn').value.trim();if(!v||!PK)return;const l=db.opts[PK.addKey];if(!l.includes(v))l.push(v);save();$('#pkIn').value='';PK.onPick(v);if(PK&&PK.multi)renderPicker()};
+$('#pkIn').onkeydown=e=>{if(e.key==='Enter')$('#pkAdd').click()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&PK)closePicker()});
+
+/* 年間スケジュール（中部支部キャロム予定表）から大会を選ぶ。予定表 2026年・2027年（案）の写し：2026-12-09時点 */
+const SCHED0=[{"d": "2026-01-11", "k": "64", "n": "中部スリークッション選手権大会", "v": "Dr.CAROM"}, {"d": "2026-01-18", "k": "64", "n": "中部スリークッション選手権大会 決勝", "v": "JIN"}, {"d": "2026-02-08", "k": "54", "n": "中部アマ四ッ球選手権大会", "v": "いぐち"}, {"d": "2026-02-15", "k": "54", "n": "中部アマ四ッ球選手権大会 決勝", "v": "Dr.CAROM"}, {"d": "2026-02-22", "k": "58", "n": "中部スリークッション短距離杯争奪戦", "v": "JIN"}, {"d": "2026-04-12", "k": "21", "n": "中部クラス別球王戦（スリークッション A級・B級）", "v": "REST"}, {"d": "2026-04-12", "k": "", "n": "中部クラス別球王戦（カードル A・B・C級）", "v": "いぐち"}, {"d": "2026-04-19", "k": "27", "n": "中部バンド選手権大会", "v": "Dr.CAROM"}, {"d": "2026-04-26", "k": "27", "n": "中部バンド選手権大会 決勝", "v": "いぐち"}, {"d": "2026-05-31", "k": "61", "n": "中部アマスリークッション選手権大会", "v": "Dr.CAROM"}, {"d": "2026-06-07", "k": "61", "n": "中部アマスリークッション選手権大会 決勝", "v": "JIN"}, {"d": "2026-06-14", "k": "24", "n": "中部スリークッションフェスティバル", "v": "コメット"}, {"d": "2026-06-21", "k": "54", "n": "中部カードル47/2選手権大会", "v": "Dr.CAROM"}, {"d": "2026-06-28", "k": "54", "n": "中部カードル47/2選手権大会 決勝", "v": "いぐち"}, {"d": "2026-07-12", "k": "5", "n": "中部スリークッション短距離オープン", "v": "JIN"}, {"d": "2026-07-26", "k": "54", "n": "中部アマカードル42/2選手権大会", "v": "いぐち"}, {"d": "2026-08-02", "k": "54", "n": "中部アマカードル42/2選手権大会 決勝", "v": "Dr.CAROM"}, {"d": "2026-08-23", "k": "20", "n": "中部バンドフェスティバル", "v": "いぐち"}, {"d": "2026-09-06", "k": "6", "n": "中部スリークッションエニエニ戦ペアマッチ", "v": "REST"}, {"d": "2026-09-13", "k": "57", "n": "全日本カードル47/2選手権大会", "v": "いぐち"}, {"d": "2026-09-20", "k": "12", "n": "中部アマバンド選手権大会", "v": "Dr.CAROM"}, {"d": "2026-09-27", "k": "12", "n": "中部アマバンド選手権大会 決勝", "v": "いぐち"}, {"d": "2026-10-25", "k": "68", "n": "名古屋まつりアマ競技大会（スリークッションの部）", "v": "JIN"}, {"d": "2026-11-22", "k": "4", "n": "スリークッションセントラルカップ", "v": "Dr.CAROM"}, {"d": "2026-11-29", "k": "", "n": "カードル42/2セントラルカップ", "v": "Dr.CAROM"}, {"d": "2026-12-06", "k": "14", "n": "全日本アマバンド選手権大会", "v": "いぐち"}, {"d": "2026-12-20", "k": "23", "n": "中部スリークッションクリスマスカップ", "v": "Dr.CAROM"}, {"d": "2027-01-24", "k": "65", "n": "中部スリークッション選手権大会", "v": "JIN", "c": "D", "o": "OP", "s": "葉山祥吾"}, {"d": "2027-01-31", "k": "65", "n": "中部スリークッション選手権大会 決勝", "v": "Dr.CAROM", "s": "葉山祥吾", "c": "B"}, {"d": "2027-02-14", "k": "55", "n": "中部アマ四ッ球選手権大会", "v": "Dr.CAROM", "c": "D", "o": "アマ", "s": "岩佐泰樹"}, {"d": "2027-02-21", "k": "55", "n": "中部アマ四ッ球選手権大会 決勝", "v": "いぐち", "s": "岩佐泰樹", "c": "B"}, {"d": "2027-02-28", "k": "59", "n": "中部スリークッション短距離杯争奪戦", "v": "Dr.CAROM", "c": "D", "o": "OP", "wl": "前年度優勝者", "w": "中澤徹選手"}, {"d": "2027-03-14", "k": "25", "n": "中部スリークッションフェスティバル", "v": "コメット", "c": "D", "o": "OP", "wl": "前年度優勝者", "w": "多賀俊之選手"}, {"d": "2027-04-04", "k": "22", "n": "中部アマクラス別球王戦（カードル A・B・C級）", "v": "Dr.CAROM", "c": "D", "o": "アマ"}, {"d": "2027-04-11", "k": "22", "n": "中部アマクラス別球王戦（スリークッション A級・B級）", "v": "REST", "c": "D", "o": "アマ", "wl": "前年度優勝者", "w": "葉山祥吾選手"}, {"d": "2027-04-18", "k": "28", "n": "中部バンド選手権大会", "v": "いぐち", "c": "D", "o": "OP"}, {"d": "2027-04-25", "k": "28", "n": "中部バンド選手権大会 決勝", "v": "Dr.CAROM", "c": "B"}, {"d": "2027-05-29", "k": "69", "n": "全日本アマ四ッ球選手権大会", "v": "いぐち", "c": "A", "o": "アマ", "d2": "2027-05-30"}, {"d": "2027-06-06", "k": "62", "n": "中部アマスリークッション選手権大会", "v": "REST", "c": "D", "o": "アマ", "s": "葉山祥吾"}, {"d": "2027-06-13", "k": "62", "n": "中部アマスリークッション選手権大会 決勝", "v": "いぐち", "s": "葉山祥吾", "c": "B"}, {"d": "2027-06-20", "k": "55", "n": "中部カードル47/2選手権大会", "v": "いぐち", "c": "D", "o": "OP", "s": "岩佐泰樹"}, {"d": "2027-06-27", "k": "55", "n": "中部カードル47/2選手権大会 決勝", "v": "Dr.CAROM", "s": "岩佐泰樹", "c": "B"}, {"d": "2027-07-11", "k": "6", "n": "中部スリークッション短距離オープン", "v": "Dr.CAROM", "c": "D", "o": "OP", "wl": "前年度優勝者", "w": "大井つばさ選手"}, {"d": "2027-07-25", "k": "55", "n": "中部アマカードル42/2選手権大会", "v": "Dr.CAROM", "c": "D", "o": "アマ", "s": "岩佐泰樹"}, {"d": "2027-08-01", "k": "55", "n": "中部アマカードル42/2選手権大会 決勝", "v": "いぐち", "s": "岩佐泰樹", "c": "B"}, {"d": "2027-08-22", "k": "21", "n": "中部バンドフェスティバル", "v": "いぐち", "c": "D", "o": "OP", "wl": "前年度優勝者", "w": "水谷幸治プロ"}, {"d": "2027-09-05", "k": "7", "n": "中部スリークッションエニエニ戦ペアマッチ", "v": "REST", "c": "D", "o": "OP", "wl": "前年度優勝者", "w": "奥村弘祐・西口徹ペア"}, {"d": "2027-09-11", "k": "58", "n": "全日本カードル47/2選手権大会", "v": "Dr.CAROM", "c": "A", "o": "OP", "d2": "2027-09-12"}, {"d": "2027-09-26", "k": "13", "n": "中部アマバンド選手権大会", "v": "いぐち", "c": "D", "o": "アマ", "s": "奥村弘祐"}, {"d": "2027-10-03", "k": "13", "n": "中部アマバンド選手権大会 決勝", "v": "Dr.CAROM", "s": "奥村弘祐", "c": "B"}, {"d": "2027-10-17", "k": "69", "n": "名古屋まつりアマ競技大会（スリークッションの部）", "v": "Dr.CAROM", "c": "D", "o": "アマ", "wl": "前年度優勝者", "w": "松下雄峰選手"}, {"d": "2027-11-28", "k": "5", "n": "スリークッションセントラルカップ", "v": "JIN", "c": "D", "o": "OP", "wl": "前年度優勝者", "w": "原田哲一選手"}, {"d": "2027-11-28", "k": "5", "n": "カードル42/2セントラルカップ", "v": "いぐち", "c": "D", "o": "OP"}, {"d": "2027-12-19", "k": "24", "n": "中部スリークッションクリスマスカップ", "v": "JIN", "c": "D", "o": "OP", "wl": "前々年度優勝者", "w": "小見邦訓選手"}];
+const EXT=[{"d": "2027-01-16", "d2": "2027-01-17", "n": "第33回 東京オープンスリークッショントーナメント", "v": "東京", "h": "JPBF", "ab": "東京OP", "src": "zc"}, {"d": "2027-01-23", "d2": "2027-01-24", "n": "第38回・第25回 関西オープン・関西レディースオープン", "v": "大阪", "h": "JPBA関西", "ab": "関西OP", "src": "zp"}, {"d": "2027-02-07", "d2": "", "n": "第30回 京都オープン", "v": "京都", "h": "京都府協会", "ab": "京都OP", "src": "zp"}, {"d": "2027-03-21", "d2": "", "n": "第27回 全日本学校対抗ナインボール選手権大会", "v": "東京", "h": "関東支部", "ab": "学校対抗", "src": "zp"}, {"d": "2027-04-04", "d2": "", "n": "第27回 全日本ジュニアナインボール選手権大会(JOCジュニアオリンピックカップ)", "v": "東京", "h": "神奈川県協会", "ab": "JOC(J)", "src": "zp"}, {"d": "2027-04-10", "d2": "2027-04-11", "n": "第43回・第35回 関東オープン・関東レディースオープン", "v": "東京", "h": "JPBA関東", "ab": "関東OP", "src": "zp"}, {"d": "2027-04-29", "d2": "", "n": "第3回 全日本ジュニアスリークッション選手権大会", "v": "東京", "h": "関東支部", "ab": "全ジュニア", "src": "zc"}, {"d": "2027-04-30", "d2": "2027-05-01", "n": "第34回 全日本女子スリークッション選手権大会", "v": "東京", "h": "関東支部", "ab": "全女3C", "src": "zc"}, {"d": "2027-05-03", "d2": "2027-05-06", "n": "寛仁親王杯・第84回 全日本スリークッション選手権大会", "v": "東京", "h": "関東支部", "ab": "全日本3C", "src": "zc"}, {"d": "2027-05-29", "d2": "2027-05-30", "n": "竹田杯・第69回 全日本アマチュア四ッ球選手権大会", "v": "愛知", "h": "中部支部", "ab": "全アマ四ッ球", "src": "zc"}, {"d": "2027-06-05", "d2": "2027-06-06", "n": "第61回 全日本都道府県対抗ポケットビリヤード選手権大会", "v": "和歌山", "h": "JAPA", "ab": "都道府県", "src": "zp"}, {"d": "2027-06-05", "d2": "2027-06-06", "n": "第26回 全日本スヌーカー選手権大会<竹田杯>", "v": "東京", "h": "JSA", "ab": "全日本", "src": "zs"}, {"d": "2027-06-26", "d2": "2027-06-27", "n": "第51回・第43回・第28回 全日本アマチュア9ボール選手権大会/A級・B級・L級", "v": "兵庫", "h": "全連・大阪府組合", "ab": "全アマ9", "src": "zp"}, {"d": "2027-07-03", "d2": "2027-07-04", "n": "竹田杯・第33回 全日本バンド選手権大会", "v": "大阪", "h": "関西支部", "ab": "全バンド", "src": "zc"}, {"d": "2027-09-11", "d2": "2027-09-12", "n": "竹田杯・第58回 全日本カードル47/2選手権大会", "v": "愛知", "h": "中部支部", "ab": "全カードル", "src": "zc"}, {"d": "2027-09-18", "d2": "2027-09-20", "n": "第40回 ジャパンオープン/男子10ボール・女子9ボール", "v": "東京", "h": "JPBA", "ab": "J-OP", "src": "zp"}, {"d": "2027-10-09", "d2": "2027-10-10", "n": "第38回 北陸オープン", "v": "富山", "h": "JPBA西日本・富山県協会", "ab": "北陸OP", "src": "zp"}, {"d": "2027-10-09", "d2": "2027-10-10", "n": "竹田杯・第58回 全日本アマチュアカードル42/2選手権大会", "v": "広島", "h": "中国支部", "ab": "全アマカードル", "src": "zc"}, {"d": "2027-10-11", "d2": "", "n": "第25回 全日本シニアスリークッション選手権大会", "v": "東京", "h": "JPBF", "ab": "全シニア", "src": "zc"}, {"d": "2027-10-30", "d2": "2027-10-31", "n": "竹田杯・第76回 全日本アマチュアスリークッション選手権大会", "v": "福岡", "h": "九州支部", "ab": "全アマ3C", "src": "zc"}, {"d": "2027-11-06", "d2": "2027-11-07", "n": "文部科学大臣賞・第74回 全日本アマチュアポケットビリヤード選手権大会/A級・B級・L級", "v": "愛知", "h": "JAPA", "ab": "全アマ", "src": "zp"}, {"d": "2027-11-15", "d2": "2027-11-21", "n": "寬仁親王牌・第60回 全日本選手権/男子10ボール・女子9ボール", "v": "兵庫", "h": "JPBA関西", "ab": "全日本", "src": "zp"}, {"d": "2027-11-20", "d2": "2027-11-21", "n": "第36回 スリークッション ジャパンカップ", "v": "東京", "h": "JPBF", "ab": "J-Cup", "src": "zc"}, {"d": "2027-11-21", "d2": "", "n": "第14回 日本学生ナインボール選手権大会", "v": "未定", "h": "関東支部", "ab": "日本学生", "src": "zp"}, {"d": "2027-11-27", "d2": "2027-11-28", "n": "第27回 スヌーカージャパンオープン", "v": "東京", "h": "JSA", "ab": "J-OP", "src": "zs"}, {"d": "2027-12-04", "d2": "2027-12-05", "n": "第15回 全日本アマチュアバンド選手権大会", "v": "大阪", "h": "関西支部", "ab": "全アマバンド", "src": "zc"}, {"d": "2027-12-18", "d2": "2027-12-19", "n": "第38回 全日本プロスリークッション選手権(アダムカップ)", "v": "東京", "h": "JPBF", "ab": "アダムカップ", "src": "zc"}, {"d": "", "d2": "", "n": "第26回 全日本女子四ッ球選手権大会", "v": "未定", "h": "関東支部", "ab": "全女四ッ球", "src": "zc"}, {"d": "2027-01-10", "d2": "", "n": "クラブ例会1", "v": "各地", "src": "tokai"}, {"d": "2027-01-17", "d2": "", "n": "第23回東海球王戦", "v": "名古屋", "src": "tokai"}, {"d": "2027-01-23", "d2": "2027-01-24", "n": "第38回関西オープン 第25回関西レディースオープン", "v": "大阪", "src": "tokai"}, {"d": "2027-01-24", "d2": "", "n": "第26回学校対抗9ボール選手権大会地区予選", "v": "名古屋", "src": "tokai"}, {"d": "2027-01-31", "d2": "", "n": "第35期東海球聖戦B級(兼第35期西日本球聖戦東海予選)", "v": "名古屋", "src": "tokai"}, {"d": "2027-02-07", "d2": "", "n": "第30回京都オープン", "v": "京都", "src": "tokai"}, {"d": "2027-02-14", "d2": "", "n": "クラブ例会2", "v": "各県", "src": "tokai"}, {"d": "2027-02-21", "d2": "", "n": "第35期東海球聖戦A級(兼第35期西日本球聖戦東海予選)", "v": "名古屋", "src": "tokai"}, {"d": "2027-02-21", "d2": "", "n": "第26回全日本ジュニアナインボール選手権大会地区予選", "v": "名古屋", "src": "tokai"}, {"d": "2027-02-27", "d2": "", "n": "第35期東海球聖位決定戦 球聖位 島田隆嗣", "v": "MARCY", "src": "tokai"}, {"d": "2027-02-28", "d2": "", "n": "第18期東海女流球聖戦(兼第18期西日本女流球聖戦東海予選)", "v": "名古屋", "src": "tokai"}, {"d": "2027-03-07", "d2": "", "n": "第35期西日本球聖戦", "v": "大阪", "src": "tokai"}, {"d": "2027-03-13", "d2": "", "n": "第18期東海女流球聖位決定戦 女流球聖位 景山敦子", "v": "アッツハウス", "src": "tokai"}, {"d": "2027-03-14", "d2": "", "n": "第49回東海新人戦", "v": "名古屋", "src": "tokai"}, {"d": "2027-03-21", "d2": "", "n": "第18期西日本女流球聖戦", "v": "大阪", "src": "tokai"}, {"d": "2027-03-28", "d2": "", "n": "第40回東海ガリオン杯", "v": "名古屋", "src": "tokai"}, {"d": "2027-04-03", "d2": "2027-04-04", "n": "第18期女流球聖位決定戦", "v": "大阪", "src": "tokai"}, {"d": "2027-04-11", "d2": "", "n": "第51回全日本アマチュア9選手権大会県予選", "v": "各県", "src": "tokai"}, {"d": "2027-04-17", "d2": "2027-04-18", "n": "第35期球聖位決定戦", "v": "東京", "src": "tokai"}, {"d": "2027-04-18", "d2": "", "n": "クラブ例会3", "v": "各県", "src": "tokai"}, {"d": "2027-04-25", "d2": "", "n": "第104回東海クラブマスターズ", "v": "名古屋", "src": "tokai"}, {"d": "2027-05-09", "d2": "", "n": "クラブ例会4", "v": "各県", "src": "tokai"}, {"d": "2027-05-16", "d2": "", "n": "第19回 関西・東海対抗戦", "v": "大阪", "src": "tokai"}, {"d": "2027-06-05", "d2": "2027-06-06", "n": "第61回全日本都道府県対抗ポケットビリヤード選手権大会", "v": "和歌山ビッグホエール", "src": "tokai"}, {"d": "2027-06-20", "d2": "", "n": "クラブ例会5", "v": "各県", "src": "tokai"}, {"d": "2027-06-26", "d2": "2027-06-27", "n": "第51回全日本アマチュアナインボール選手権大会", "v": "アルカイックホール", "src": "tokai"}, {"d": "2027-07-04", "d2": "", "n": "第40期東海名人戦B級戦(兼第65期名人戦東海予選)", "v": "名古屋", "src": "tokai"}, {"d": "2027-07-11", "d2": "", "n": "第40期東海名人戦A級戦(兼第65期名人戦東海予選)", "v": "名古屋", "src": "tokai"}, {"d": "2027-07-17", "d2": "2027-07-18", "n": "第23回中部スポーツビリヤードフェア", "v": "岐阜カラフルタウン(予定)", "src": "tokai"}, {"d": "2027-07-17", "d2": "2027-07-18", "n": "第32回東海グランプリ", "v": "", "src": "tokai"}, {"d": "2027-07-17", "d2": "2027-07-18", "n": "第27回東海レディースグランプリ", "v": "", "src": "tokai"}, {"d": "2027-07-25", "d2": "", "n": "第65期名人戦B級戦(第2ブロック予選)", "v": "大阪", "src": "tokai"}, {"d": "2027-07-31", "d2": "", "n": "第40期東海名人位決定戦 名人位 鈴木将志", "v": "B-DAMA", "src": "tokai"}, {"d": "2027-08-01", "d2": "", "n": "第28回オール愛知、岐阜、三重(全日本マスターズ予選)", "v": "各県", "src": "tokai"}, {"d": "2027-08-22", "d2": "", "n": "第66期名人戦A級戦", "v": "京都", "src": "tokai"}, {"d": "2027-08-22", "d2": "", "n": "第24回岐阜UBビリヤードフェスティバル", "v": "岐阜", "src": "tokai"}, {"d": "2027-08-29", "d2": "", "n": "第74回全日本アマPB選手権大会地区予選", "v": "各県", "src": "tokai"}, {"d": "2027-09-05", "d2": "", "n": "クラブ例会6", "v": "各県", "src": "tokai"}, {"d": "2027-09-11", "d2": "2027-09-12", "n": "第28回マスターズ", "v": "大阪", "src": "tokai"}, {"d": "2027-09-18", "d2": "2027-09-20", "n": "ジャパンオープン", "v": "東京", "src": "tokai"}, {"d": "2027-09-20", "d2": "", "n": "第50回東海新人戦", "v": "名古屋", "src": "tokai"}, {"d": "2027-09-26", "d2": "", "n": "第20回東海女子撞球杯", "v": "名古屋", "src": "tokai"}, {"d": "2027-09-26", "d2": "", "n": "第66期名人位決定戦", "v": "埼玉", "src": "tokai"}, {"d": "2027-10-02", "d2": "2027-10-03", "n": "第25回全国シルバースターカップ", "v": "大阪", "src": "tokai"}, {"d": "2027-10-09", "d2": "2027-10-10", "n": "第38回北陸オープン", "v": "富山", "src": "tokai"}, {"d": "2027-10-17", "d2": "", "n": "クラブ例会7", "v": "各県", "src": "tokai"}, {"d": "2027-10-24", "d2": "", "n": "第73回名古屋まつり協賛 第69回中部アマビリヤード大会", "v": "名古屋", "src": "tokai"}, {"d": "2027-11-06", "d2": "2027-11-07", "n": "第74回全日本アマチュアポケットビリヤード選手権大会", "v": "名東スポーツセンター", "src": "tokai"}, {"d": "2027-11-14", "d2": "", "n": "第14回全日本学生ナインボール選手権", "v": "未定", "src": "tokai"}, {"d": "2027-11-21", "d2": "", "n": "第105回東海クラブマスターズ", "v": "名古屋", "src": "tokai"}, {"d": "2027-11-15", "d2": "2027-11-22", "n": "第60回全日本選手権大会", "v": "アルカイックホール", "src": "tokai"}, {"d": "2027-11-28", "d2": "", "n": "クラブ例会8", "v": "各県", "src": "tokai"}, {"d": "2027-12-05", "d2": "", "n": "第39回東海オープン", "v": "名古屋", "src": "tokai"}, {"d": "2027-12-12", "d2": "", "n": "第21回東海若獅子杯争奪戦", "v": "名古屋", "src": "tokai"}, {"d": "2027-12-12", "d2": "", "n": "第11回KANSAI 14-1", "v": "大阪", "src": "tokai"}, {"d": "2027-01-10", "d2": "", "n": "静岡アマ連", "v": "", "src": "shiz"}, {"d": "2027-01-31", "d2": "", "n": "第29回静岡県3C短距離杯争奪戦", "v": "", "src": "shiz"}, {"d": "2027-02-14", "d2": "", "n": "静岡アマ連", "v": "", "src": "shiz"}, {"d": "2027-02-28", "d2": "", "n": "第47回静岡県3C選手権大会　兼第84回全日本3C選手権大会県代表者選抜戦", "v": "", "src": "shiz"}, {"d": "2027-03-21", "d2": "", "n": "静岡アマ連", "v": "", "src": "shiz"}, {"d": "2027-04-18", "d2": "", "n": "第12回静岡県3Cマスターズ", "v": "", "src": "shiz"}, {"d": "2027-05-16", "d2": "", "n": "第33回MJオープン", "v": "静岡", "src": "shiz"}, {"d": "2027-05-23", "d2": "", "n": "静岡アマ連", "v": "", "src": "shiz"}, {"d": "2027-06-13", "d2": "", "n": "第1回夏季静岡3Cオープン", "v": "三島", "src": "shiz"}, {"d": "2027-06-27", "d2": "", "n": "静岡アマ連", "v": "", "src": "shiz"}, {"d": "2027-08-01", "d2": "", "n": "第30回静岡県アマ3C選手権大会　兼第75回全日本アマ3C選手権大会代表者選抜戦", "v": "", "src": "shiz"}, {"d": "2027-08-22", "d2": "", "n": "静岡アマ連", "v": "", "src": "shiz"}, {"d": "2027-09-19", "d2": "", "n": "第1回秋季静岡3Cオープン", "v": "掛川", "src": "shiz"}, {"d": "2027-10-03", "d2": "", "n": "静岡アマ連", "v": "", "src": "shiz"}, {"d": "2027-11-07", "d2": "", "n": "第34回MJオープン", "v": "名古屋", "src": "shiz"}, {"d": "2027-11-14", "d2": "", "n": "関東アマ対抗戦", "v": "", "src": "shiz"}, {"d": "2027-12-06", "d2": "", "n": "令和9年度競技委員会", "v": "いちかわ", "src": "shiz"}, {"d": "2027-12-12", "d2": "", "n": "総会・年末HC戦・忘年会", "v": "", "src": "shiz"}, {"d": "2027-03-13", "d2": "2027-03-14", "n": "カードル都市対抗戦", "src": "rel"}, {"d": "2027-04-10", "d2": "2027-04-11", "n": "カードル都市対抗ジュニア戦", "src": "rel"}, {"d": "2027-07-18", "d2": "2027-07-19", "n": "第25回全国アマ3C都市対抗戦(三重)", "src": "rel"}];
+const SCHED_AT='2026年12月18日';
+function kindOf(n){return /スリークッション/.test(n)?'３C':/四ッ球|四つ球/.test(n)?'四つ球':/カードル/.test(n)?'カードル':/バンド/.test(n)?'バンド':''}
+function optPick(key,v){if(!v)return'';const l=db.opts[key];const hit=l.find(x=>nk(x)===nk(v));if(hit)return hit;l.push(v);return v}
+$('#schNote').textContent=`予定表の大会を選ぶと、大会名・回・日付・会場・種目が入ります`;
+$('#schPick').onclick=()=>{const today=new Date();const ymd=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  const list=SCH().map((e,i)=>({v:String(i),label:`${e.d.replace(/-/g,'/').replace(/\/0/g,'/')}　${e.k?'第'+e.k+'回 ':''}${e.n}　${e.v}`}));
+  const curI=SCH().findIndex(e=>e.d===T.info.date&&nk(e.n)===nk(T.info.series));
+  openPicker({title:'年間スケジュールから選ぶ',options:()=>list,value:curI>=0?String(curI):'',scrollTo:Math.max(0,SCH().findIndex(e=>e.d>=ymd)),onPick:v=>{closePicker();const e=SCH()[+v];
+    T.info.series=e.n;T.info.kai=e.k?+e.k:(nextKai(e.n)||1);T.info.date=e.d;T.info.venue=optPick('venues',e.v);
+    const o=ops();const k=kindOf(e.n);if(k)o.kind=optPick('kinds',k);save();renderAll();toast('予定表から入れました')}})};
+
+/* ===== エントリー・組分け ===== */
+db.players=db.players||[];
+function ent(){if(!T.entry){const h=db.hc.find(h=>(T.info.series||'').includes(h.name));T.entry={groups:1,venues:{},players:[],mail:null,bcc:false,pct:h?'table:'+h.id:''}}return T.entry}
+let eStoreV='';
+function rosterFind(name){return db.players.find(p=>nk(p.name)===nk(name))}
+function rosterPut(p){const r=rosterFind(p.name);if(r)Object.assign(r,{cs:p.cs||r.cs,pt:p.pt!==''?p.pt:r.pt,store:p.store||r.store});else db.players.push({name:p.name,cs:p.cs,pt:p.pt,store:p.store})}
+function storeNames(){const a=[];db.contacts.forEach(c=>{if(c.name&&!a.includes(c.name))a.push(c.name)});db.players.forEach(p=>{if(p.store&&!a.some(x=>nk(x)===nk(p.store)))a.push(p.store)});return a}
+function renderStorePick(){$('#eStore').innerHTML=`<button class="fld" type="button">${eStoreV?esc(eStoreV):'<span class="ph">選んでください</span>'}<span class="cv">▾</span></button>`}
+$('#eStore').onclick=()=>{const L=storeNames();openPicker({title:'所属店',options:()=>L.map(v=>({v,label:v})),value:eStoreV,addKey:'stores2',onPick:v=>{closePicker();eStoreV=v;renderStorePick()}})};
+db.opts.stores2=db.opts.stores2||db.opts.__stores||[];delete db.opts.__stores;db.opts.pcts=db.opts.pcts||['30','35','40','45','50','60','70','80','100'];
+db.hc=db.hc||[{id:'h1',name:'短距離オープン',rows:[{min:30,max:'',score:'10'},{min:25,max:29,score:'9'},{min:20,max:24,score:'7'},{min:15,max:19,score:'5'},{min:11,max:14,score:'3'},{min:'',max:10,score:'3aa'}],special:[{label:'JPBF所属3Cプレイヤー',score:'13'},{label:'アマタイトルホルダー',score:'12'}]}];
+const hcOf=E=>String(E.pct||'').startsWith('table:')?db.hc.find(h=>h.id===E.pct.slice(6)):null;
+const scoreOf=p=>{const E=ent();if(p.manual)return p.score;const H=hcOf(E);
+  if(H){if(p.sp){const sp=H.special.find(x=>x.label===p.sp);if(sp)return sp.score}if(p.pt===''||p.pt==null)return'';const v=+p.pt;const r=H.rows.find(r=>(r.min===''||r.min==null||v>=+r.min)&&(r.max===''||r.max==null||v<=+r.max));return r?String(r.score):''}
+  const pc=+E.pct;if(!pc||p.pt===''||p.pt==null)return p.score||'';return String(Math.ceil((+p.pt)*pc/100-1e-9))};
+function renderEntry(){syncDerived();const E=ent(),I=T.info;
+  $('#eHead').textContent=`${I.title}　${fmtDate(I.date)||'日付未定'}　会場：${I.venue||'未定'}`;
+  renderStorePick();$('#eRoster').innerHTML=db.players.map(p=>`<option value="${esc(p.name)}">${esc(p.store)}　${esc(p.cs)}</option>`).join('');
+  $('#gN').textContent=E.groups;$('#ePct').innerHTML=`<button class="fld" type="button" style="max-width:260px">${hcOf(E)?'ハンディ表：'+esc(hcOf(E).name):E.pct?esc(E.pct)+'%':'<span class="ph">手入力</span>'}<span class="cv">▾</span></button>`;$('#eCount').textContent=E.players.length;
+  const H=hcOf(E);$('#ePctT').textContent=H?'':'（切り上げ）';let h='';for(let g=1;g<=E.groups;g++){const ps=E.players.filter(p=>p.g===g);const v=E.venues[g]||I.venue||'';
+    h+=`<div class="gh"><b>予選${g}組（${ps.length}名）</b><span class="note" style="margin:0">会場</span><div data-gv="${g}"><button class="fld" type="button">${v?esc(v):'<span class="ph">選んでください</span>'}<span class="cv">▾</span></button></div></div>
+    <div class="scroll"><table class="et"><thead><tr><th></th><th>CS No.</th><th>持点</th><th>試合点</th>${H?'<th>区分</th>':''}<th>名前</th><th>所属店</th><th>CS確認</th><th>組</th><th></th></tr></thead><tbody>${ps.map((p,i)=>`<tr data-id="${esc(p.id)}"><td>${i+1}</td><td>${esc(p.cs)}</td><td>${esc(p.pt)}</td><td><input class="sc" data-k="score" value="${esc(scoreOf(p))}" aria-label="試合点" title="${p.manual?'手で直した点数（空にすると自動に戻ります）':'持点から自動計算'}" style="${p.manual?'font-weight:700':''}"></td>${H?`<td><select data-k="sp" aria-label="区分" style="max-width:9em"><option value="">持点どおり</option>${H.special.map(x=>`<option${x.label===p.sp?' selected':''}>${esc(x.label)}</option>`).join('')}</select></td>`:''}<td>${esc(p.name)}</td><td>${esc(p.store)}</td><td><button class="ok" data-ok aria-pressed="${!!p.ok}">${p.ok?'OK':'未確認'}</button></td><td><select data-k="g" aria-label="組">${Array.from({length:E.groups},(_,k)=>`<option value="${k+1}"${p.g===k+1?' selected':''}>${k+1}組</option>`).join('')}</select></td><td><button class="x" data-del aria-label="外す">×</button></td></tr>`).join('')||'<tr><td colspan="10" class="note">まだいません</td></tr>'}</tbody></table></div>`}
+  $('#eGroups').innerHTML=h;
+  const M=E.mail||(E.mail=db.contacts.map(c=>c.email));const names=db.contacts.filter(c=>M.includes(c.email)).map(c=>c.name);
+  $('#eTo').innerHTML=names.length?esc(names.join('、'))+'<span class="cv">▾</span>':'<span class="ph">選んでください</span><span class="cv">▾</span>';$('#eBcc').checked=!!E.bcc;
+  const to=db.contacts.filter(c=>M.includes(c.email)).map(c=>c.email),{sub,body}=entryMail();
+  $('#eLink').innerHTML=to.length?`<a class="mlink" href="mailto:${E.bcc?'':to.map(encodeURIComponent).join(',')}?${E.bcc?'bcc='+to.map(encodeURIComponent).join(',')+'&':''}subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}"><button tabindex="-1">② メールを開く（${to.length}件）</button></a>`:'';
+  const pg=entryPages();$('#ePrev').innerHTML=pg.map(d=>d.str.replace('<svg ',`<svg style="width:100%;max-width:${d.w}px;height:auto;margin-bottom:8px" `)).join('')}
+function addEntry(p){const E=ent();if(!p.name)return false;if(E.players.some(x=>nk(x.name)===nk(p.name))){toast(`${p.name}さんはもう入っています`);return false}
+  const cnt=g=>E.players.filter(x=>x.g===g).length;let g=1;for(let k=2;k<=E.groups;k++)if(cnt(k)<cnt(g))g=k;
+  E.players.push({id:uid(),name:p.name,cs:p.cs,pt:p.pt,store:p.store,score:'',ok:false,g});rosterPut(p);return true}
+$('#eName').addEventListener('change',e=>{const r=rosterFind(e.target.value);if(r){$('#eCs').value=r.cs||'';$('#ePt').value=r.pt??'';if(r.store){eStoreV=r.store;renderStorePick()}}});
+$('#eAdd').onclick=()=>{const p={name:$('#eName').value.trim(),cs:nk($('#eCs').value),pt:$('#ePt').value===''?'':+nk($('#ePt').value)||0,store:eStoreV};if(!p.name){toast('名前を入れてください');return}
+  if(addEntry(p)){['#eName','#eCs','#ePt'].forEach(x=>$(x).value='');save();renderEntry();$('#eName').focus()}};
+$('#ePasteAdd').onclick=()=>{let n=0;$('#ePaste').value.split(/\n/).forEach(l=>{const t=nk(l);if(!t)return;const cs=(t.match(/\d{6,}/)||[''])[0];const rest=t.replace(cs,' ');const pt=(rest.match(/(?:^|\s)(\d{1,3})(?:点)?(?=\s|$)/)||['',''])[1];
+    const name=rest.replace(/(?:^|\s)\d{1,3}点?(?=\s|$)/g,' ').replace(/持ち?点|CS(No\.?)?|[:：,、]/gi,' ').replace(/\s+/g,' ').trim();if(!name)return;const r=rosterFind(name);
+    if(addEntry({name,cs:cs||(r&&r.cs)||'',pt:pt!==''?+pt:(r?r.pt:''),store:eStoreV||(r&&r.store)||''}))n++});$('#ePaste').value='';save();renderEntry();toast(`${n}名を追加しました`)};
+
+function renderHc(){$('#hcEd').innerHTML=db.hc.map((h,hi)=>`<div data-h="${hi}" style="border-top:1px solid var(--line);padding:12px 0">
+  <div class="row"><input data-f="name" value="${esc(h.name)}" aria-label="表の名前" style="flex:1;min-width:160px;font-weight:700"><button data-hdel>表を消す</button></div>
+  <div class="note" style="margin:10px 0 4px">持点の範囲 → 試合点（空欄は上限・下限なし）</div>
+  ${h.rows.map((r,ri)=>`<div class="row" data-r="${ri}" style="margin-bottom:6px"><input data-f="min" value="${esc(r.min)}" inputmode="numeric" aria-label="下限" style="width:5em">〜<input data-f="max" value="${esc(r.max)}" inputmode="numeric" aria-label="上限" style="width:5em">点 →<input data-f="score" value="${esc(r.score)}" aria-label="試合点" style="width:6em"><button data-rdel aria-label="行を消す">×</button></div>`).join('')}
+  <button data-radd>＋ 範囲の行</button>
+  <div class="note" style="margin:12px 0 4px">区分（持点に関係なく決まる点数）</div>
+  ${h.special.map((x,xi)=>`<div class="row" data-x="${xi}" style="margin-bottom:6px"><input data-f="label" value="${esc(x.label)}" aria-label="区分" style="flex:1;min-width:160px">→<input data-f="score" value="${esc(x.score)}" aria-label="試合点" style="width:6em"><button data-xdel aria-label="行を消す">×</button></div>`).join('')}
+  <button data-xadd>＋ 区分の行</button></div>`).join('')}
+$('#hcEd').addEventListener('change',e=>{const f=e.target.dataset.f;if(!f)return;const h=db.hc[+e.target.closest('[data-h]').dataset.h];const r=e.target.closest('[data-r]'),x=e.target.closest('[data-x]');const v=e.target.value.trim();
+  if(r)h.rows[+r.dataset.r][f]=f==='score'?v:(v===''?'':+nk(v));else if(x)h.special[+x.dataset.x][f]=v;else h[f]=v;save()});
+$('#hcEd').addEventListener('click',e=>{const hd=e.target.closest('[data-h]');if(!hd)return;const h=db.hc[+hd.dataset.h];
+  if(e.target.closest('[data-rdel]'))h.rows.splice(+e.target.closest('[data-r]').dataset.r,1);else if(e.target.closest('[data-xdel]'))h.special.splice(+e.target.closest('[data-x]').dataset.x,1);
+  else if(e.target.closest('[data-radd]'))h.rows.push({min:'',max:'',score:''});else if(e.target.closest('[data-xadd]'))h.special.push({label:'',score:''});
+  else if(e.target.closest('[data-hdel]')){if(e.target.dataset.arm){db.hc.splice(+hd.dataset.h,1)}else{e.target.dataset.arm=1;e.target.textContent='本当に消す？';return}}else return;save();renderHc()});
+$('#hcNew').onclick=()=>{db.hc.push({id:'h'+uid(),name:'新しいハンディ表',rows:[{min:'',max:'',score:''}],special:[]});save();renderHc()};
+$('#ePct').onclick=()=>{const E=ent();openPicker({title:'試合点の決め方',options:()=>[{v:'',label:'使わない（手入力）'},...db.hc.map(h=>({v:'table:'+h.id,label:'ハンディ表：'+h.name})),...db.opts.pcts.filter(Boolean).map(v=>({v,label:v+'%'}))],value:E.pct||'',addKey:'pcts',onPick:v=>{closePicker();E.pct=String(v).startsWith('table:')?v:String(v).replace(/[%％\s]/g,'');save();renderEntry()}})};
+$('#gM').onclick=()=>{const E=ent();if(E.groups<=1)return;E.groups--;E.players.forEach(p=>{if(p.g>E.groups)p.g=E.groups});save();renderEntry()};
+$('#gP').onclick=()=>{ent().groups++;save();renderEntry()};
+$('#gAuto').onclick=()=>{const E=ent(),G=E.groups,ps=E.players.slice().sort((a,b)=>(+b.pt||0)-(+a.pt||0));ps.forEach((p,i)=>{const r=Math.floor(i/G),c=i%G;p.g=(r%2?G-1-c:c)+1});
+  const cost=()=>{let c=0;for(let g=1;g<=G;g++){const m={};E.players.filter(p=>p.g===g).forEach(p=>{const k=nk(p.store);if(k){m[k]=(m[k]||0)+1}});Object.values(m).forEach(v=>c+=v*(v-1)/2)}return c};
+  let best=cost();for(let t=0;t<3000&&best>0;t++){const a=ps[Math.floor(Math.random()*ps.length)],b=ps[Math.floor(Math.random()*ps.length)];if(a.g===b.g||Math.abs((+a.pt||0)-(+b.pt||0))>3)continue;[a.g,b.g]=[b.g,a.g];const c=cost();if(c<=best)best=c;else[a.g,b.g]=[b.g,a.g]}
+  E.players.sort((a,b)=>a.g-b.g||(+b.pt||0)-(+a.pt||0));save();renderEntry();toast('組分けしました')};
+$('#eGroups').addEventListener('click',e=>{const E=ent();const gv=e.target.closest('[data-gv]');if(gv){const g=+gv.dataset.gv;openPicker({title:`予選${g}組の会場`,options:()=>db.opts.venues.filter(Boolean).map(v=>({v,label:v})),value:E.venues[g]||T.info.venue,addKey:'venues',onPick:v=>{closePicker();E.venues[g]=v;save();renderEntry()}});return}
+  const tr=e.target.closest('tr[data-id]');if(!tr)return;const p=E.players.find(x=>x.id===tr.dataset.id);
+  if(e.target.closest('[data-ok]')){p.ok=!p.ok;save();renderEntry()}else if(e.target.closest('[data-del]')){E.players=E.players.filter(x=>x!==p);save();renderEntry()}});
+$('#eGroups').addEventListener('change',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const p=ent().players.find(x=>x.id===tr.dataset.id);const k=e.target.dataset.k;if(k==='g'){p.g=+e.target.value;save();renderEntry()}else if(k==='sp'){p.sp=e.target.value;save();renderEntry()}else if(k==='score'){const v=e.target.value.trim();if(v===''){p.manual=false;p.score=''}else if(v!==scoreOf({...p,manual:false})){p.manual=true;p.score=v}save();renderEntry()}});
+$('#eTo').onclick=()=>{const E=ent();openPicker({title:'送り先（複数選べます）',multi:true,options:()=>db.contacts.map(c=>({v:c.email,label:c.person?`${c.name}（${c.person}）`:c.name})),value:()=>E.mail,onPick:em=>{E.mail=E.mail.includes(em)?E.mail.filter(x=>x!==em):[...E.mail,em];save()},onClose:()=>renderEntry()})};
+$('#eBcc').onchange=e=>{ent().bcc=e.target.checked;save();renderEntry()};
+function entryMail(){const E=ent(),I=T.info;const sub=`${I.title}　組み合わせ（エントリーリスト）`;
+  const body=`各店舗　ご担当者様\n\nお疲れさまです。\n${fmtDate(I.date)||''}　${I.title}のエントリーを集計しました。\n参加 ${E.players.length}名（予選${E.groups}組）\n組み合わせ表をPDFで添付しますのでご確認ください。\n${shareLine()}\n間違いがありましたら早急にご連絡ください。\n\n${db.office.name}`;return{sub,body}}
+$('#eCopy').onclick=async()=>{const{sub,body}=entryMail();try{await navigator.clipboard.writeText(`件名：${sub}\n\n${body}`);toast('文面をコピーしました')}catch(e){toast('コピーできませんでした')}};
+function entryPages(){const E=ent(),I=T.info;const W=760,PH=Math.round(W*277/190),x0=30,RH=30;
+  const cols=[[x0,44,'','c'],[x0+44,110,'CS  No.','c'],[x0+154,70,'持点','c'],[x0+224,70,'試合点','c'],[x0+294,130,'名前'],[x0+424,170,'所属店'],[x0+594,106,'CS確認','c']];
+  const pages=[];let s='',y=0;const start=first=>{s='';y=30;if(first){s+=`<text x="${W-x0}" y="${y}" text-anchor="end" class="h2">${esc(fmtDate(I.date))}</text>`;y+=36;s+=`<text x="${W/2}" y="${y}" text-anchor="middle" class="h1">${esc(I.title)}</text>`;y+=30}};
+  const flush=()=>{pages.push(s+'');};start(true);
+  for(let g=1;g<=E.groups;g++){const ps=E.players.filter(p=>p.g===g);const gh=40+(ps.length+1)*RH+20;if(y+gh>PH-20&&y>120){flush();start(false)}
+    y+=30;s+=`<text x="${x0}" y="${y}" class="n">予選${g}組</text><text x="${W-x0}" y="${y}" text-anchor="end" class="n">会場　${esc(E.venues[g]||I.venue||'')}</text>`;y+=10;
+    const row=(v,head)=>{cols.forEach(([cx,cw,,al],k)=>{s+=`<rect x="${cx}" y="${y}" width="${cw}" height="${RH}" fill="#fff" stroke="#333"/><text x="${al?cx+cw/2:cx+6}" y="${y+20}" ${al?'text-anchor="middle"':''} class="${head?'rd':'n'}">${esc(v[k])}</text>`});y+=RH};
+    row(cols.map(c=>c[2]),true);ps.forEach((p,i)=>row([i+1,p.cs,p.pt,scoreOf(p),p.name,p.store,p.ok?'OK':''],false));y+=10}
+  flush();return pages.map(str=>({str:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${PH}" viewBox="0 0 ${W} ${PH}"><rect width="100%" height="100%" fill="#fff"/>${SVGCSS}${str}</svg>`,w:W,h:PH}))}
+$('#ePdf').onclick=async()=>{if(!window.jspdf){toast('PDF機能を準備中です。少し待ってもう一度');return}try{const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});const pg=entryPages();for(let i=0;i<pg.length;i++)addPages(pdf,await canvasOf(pg[i]),i===0);
+  const b=pdf.output('blob');if(!dl){toast('この画面ではファイルを保存できません');return}await dl.save({filename:`${(T.info.title||'大会').replace(/[^\p{L}\p{N} _.-]/gu,'')}組み合わせ.pdf`,data:b});toast('PDFを保存しました')}catch(e){toast('PDFを保存できませんでした')}};
+$('#ePng').onclick=()=>makePng(entryPages()[0]).catch(()=>toast('画像を作れませんでした'));
+$('#eXlsx').onclick=async()=>{if(typeof XLSX==='undefined'){toast('Excel機能を準備中です。少し待ってもう一度');return}const E=ent(),I=T.info;const R=[];
+  let dt='';if(I.date){const[y,m,d]=I.date.split('-').map(Number);dt=new Date(Date.UTC(y,m-1,d))}R.push(['','','','','','','',dt]);R.push(['','',I.title]);R.push([]);
+  for(let g=1;g<=E.groups;g++){R.push(['',`予選${g}組`,'','','','','',`会場　${E.venues[g]||I.venue||''}`]);R.push(['','','CS No.','持点','試合点','名前','所属店','CS確認']);
+    E.players.filter(p=>p.g===g).forEach((p,i)=>R.push(['',i+1,/^\d+$/.test(p.cs)?+p.cs:p.cs,p.pt,scoreOf(p),p.name,p.store,p.ok?'OK':'']));R.push([]);R.push([])}
+  const ws=XLSX.utils.aoa_to_sheet(R,{cellDates:true});ws['!cols']=[{wch:2},{wch:6},{wch:12},{wch:6},{wch:7},{wch:14},{wch:16},{wch:12}];if(ws.H1)ws.H1.z='yyyy"年"m"月"d"日"';
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'組み合わせ');const blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  if(!dl){toast('この画面ではファイルを保存できません');return}try{await dl.save({filename:`${(I.title||'大会').replace(/[^\p{L}\p{N} _.-]/gu,'')}組み合わせ.xlsx`,data:blob});toast('保存しました')}catch(e){toast('保存されませんでした')}};
+document.addEventListener('click',e=>{if(e.target.closest('[data-back]'))tab(lastTab)});
+$('#m-edit').onclick=()=>{tab('master');setTimeout(()=>{$('#ctCard').scrollIntoView({block:'start'});$('#ctPaste').focus()},50)};
+$('#m-to').addEventListener('click',e=>{const f=e.target.closest('[data-kind]');if(!f)return;const k=f.dataset.kind;const o=ops();const M=mailMap(o);
+  openPicker({title:{to:'宛先',cc:'CC',bcc:'BCC'}[k]+'（複数選べます）',multi:true,options:()=>db.contacts.map(c=>({v:c.email,label:c.person?`${c.name}（${c.person}）`:c.name})),value:()=>Object.keys(M).filter(x=>M[x]===k),
+    onPick:em=>{if(M[em]===k)delete M[em];else M[em]=k;save()},onClose:()=>renderMail()})});
+$('#m-pdf').onclick=async()=>{try{const b=await makePdf();if(!b)return;if(!dl){pngBlob=b;toast('この画面ではファイルを保存できません');return}await dl.save({filename:pdfName(),data:b});toast('PDFを保存しました')}catch(e){toast('PDFを保存できませんでした')}};
+$('#m-copy').onclick=async()=>{const{sub,body}=mailText();const o=ops();const M=mailMap(o);const g=k=>Object.keys(M).filter(e=>M[e]===k).join(', ');try{await navigator.clipboard.writeText(`宛先：${g('to')}\nCC：${g('cc')}\nBCC：${g('bcc')}\n件名：${sub}\n\n${body}`);toast('文面をコピーしました')}catch(e){toast('コピーできませんでした')}};
+$('#o-png').onclick=()=>makePng(opsSvg()).catch(()=>toast('画像を作れませんでした'));
+$('#o-cau').onclick=()=>makePng(textSvg(db.caution||'')).catch(()=>toast('画像を作れませんでした'));
+$('#o-xlsx').onclick=async()=>{if(typeof XLSX==='undefined'){toast('Excel機能を準備中です。少し待ってもう一度');return}
+  const o=ops(),I=T.info,R=[];let r=0;const add=(row)=>{R.push(row);return ++r};const F=f=>({t:'n',f});const tm=t=>{if(!t)return'';const[h,m]=t.split(':').map(Number);return{t:'n',v:(h*60+m)/1440,z:'h:mm'}};
+  let dt='';if(I.date){const[y,m,d]=I.date.split('-').map(Number);dt=new Date(Date.UTC(y,m-1,d))}
+  add([`${o.to?o.to+'様':'運営担当者様'}${o.kind?'（'+o.kind+'）':''}`,'','',dt]);add([`${I.title}　大会運営お願いします`]);add(['会場',I.venue||'']);add([]);
+  add(['■収入','人数','単価','金額','← 黄色の欄（人数・時刻・金額）を入れると自動で計算されます']);
+  const inRows=[];o.fees.forEach(f=>{const n=r+1;inRows.push(n);add(['会費',f.n===''?'':+f.n,+f.p||0,F(`B${n}*C${n}`),'人数を入力'])});
+  o.incs.forEach(x=>{const n=r+1;inRows.push(n);add([x.w||'その他','','',x.a===''?'':+x.a,'金額を入力'])});
+  for(let k=0;k<2;k++){const n=r+1;inRows.push(n);add(['（その他の収入）','','','',''])}
+  const inT=r+1;add(['','','収入合計',F(inRows.map(n=>`N(D${n})`).join('+'))]);add([]);
+  add(['■支出','人数・時間','単価','金額']);const outRows=[];
+  {const n=r+1;outRows.push(n);add([`会場費（${o.kind||''}）`,o.vn===''?'':+o.vn,+o.vp||0,F(`B${n}*C${n}`),'人/G を入力'])}
+  o.exps.forEach(x=>{const n=r+1;outRows.push(n);add([x.w||'その他','','',x.a===''?'':+x.a,'金額を入力'])});
+  for(let k=0;k<2;k++){const n=r+1;outRows.push(n);add(['（その他の支出）','','','',''])}
+  const st=r+1;add(['開始時刻',tm(o.start||'10:00')]);const en=r+1;add(['終了時刻',tm(o.end),'','','終了時刻を入力（例 20:35）']);
+  const hr=r+1;add(['運営時間',F(`IF(B${en}="","",MIN(10,ROUNDUP((B${en}-B${st})*24-0.0001,0)))`),'','','1時間単位切り上げ・10時間打ち切り']);
+  {const n=r+1;outRows.push(n);add(['運営費',F(`N(B${hr})`),+o.rate||0,F(`N(B${n})*C${n}`)])}
+  const outT=r+1;add(['','','支出合計',F(outRows.map(n=>`N(D${n})`).join('+'))]);add([]);
+  add(['','','差引残金',F(`D${inT}-D${outT}`)]);add([]);
+  add(['■賞典内訳','人数','金額','合計']);const pr=[];o.prz.forEach(p=>{const n=r+1;pr.push(n);add([p.l,p.n===''?'':+p.n,p.a===''?'':+p.a,F(`N(B${n})*N(C${n})`)])});add(['','','合計',F(pr.map(n=>`D${n}`).join('+')||'0')]);add([]);
+  [...o.notes,...(o.memo||'').split('\n').filter(t=>t.trim())].forEach(n=>add(['＊ '+n]));add([]);add([db.office.name]);if(db.office.bank){add(['■残金振込先']);db.office.bank.split('\n').forEach(l=>add([l]))}
+  const ws=XLSX.utils.aoa_to_sheet(R,{cellDates:true});ws['!cols']=[{wch:20},{wch:11},{wch:10},{wch:13},{wch:40}];
+  Object.keys(ws).forEach(k=>{if(k[0]==='!')return;const c=ws[k];if(/^[CD]\d+$/.test(k)&&(c.t==='n'||c.f)&&!c.z)c.z='"¥"#,##0';if(k==='D1'&&c.t==='d')c.z='yyyy"年"m"月"d"日"'});
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'運営');const cw=XLSX.utils.aoa_to_sheet((db.caution||'').split('\n').map(l=>[l]));cw['!cols']=[{wch:90}];XLSX.utils.book_append_sheet(wb,cw,'運営 注意');
+  const blob=new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const fn=`${(I.title||'大会').replace(/[^\p{L}\p{N} _.-]/gu,'')}運営依頼書.xlsx`;if(!dl){toast('この画面ではファイルを保存できません');return}try{await dl.save({filename:fn,data:blob});toast('保存しました')}catch(e){toast('保存されませんでした')}};
+/* 名簿・選択肢に：事務局と注意書き */
+function renderOffice(){const el=$('#offEd');if(!el)return;el.querySelector('#off-name').value=db.office.name;el.querySelector('#off-bank').value=db.office.bank;el.querySelector('#off-cau').value=db.caution}
+document.addEventListener('input',e=>{if(e.target.id==='off-name')db.office.name=e.target.value;else if(e.target.id==='off-bank')db.office.bank=e.target.value;else if(e.target.id==='off-cau')db.caution=e.target.value;else return;save()});
+
+/* ===== 年間スケジュール・大会要項 ===== */
+/* 中部支部キャロムの予定表は db.sched（事務局が編集・共有）。最初は 2026年の予定表と 2027年の正式スケジュール（ポスター）から */
+if(!Array.isArray(db.sched)||!db.sched.length)db.sched=JSON.parse(JSON.stringify(SCHED0));
+const APPLY_OLD='ビリヤード　いぐち\nTEL  052-801-5668\niguchi-oni@zm.commufa.jp';/* 2026年までの申込場所。2027年からはキャロム大会事務局 REST（奥村） */
+db.ycfg=Object.assign({time:'9時45分集合　10時開始',apply:'ビリヤード　REST（奥村）\nTEL  0593-29-7772',host:'日本ビリヤード協会中部支部',foot:'https://nbachubu.com/\nキャロム大会事務局　REST（奥村）TEL：0593-29-7772'},db.ycfg||{});
+const APPLY_NEW='ビリヤード　REST（奥村）\nTEL  0593-29-7772';const applyNow=()=>!db.ycfg.apply||db.ycfg.apply===APPLY_OLD?APPLY_NEW:db.ycfg.apply;if(db.ycfg.apply===APPLY_OLD)db.ycfg.apply=APPLY_NEW;
+const SCH=()=>db.sched;
+const ymdOf=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return ymdOf(new Date(y,m-1,d+n))};
+const WD='日月火水木金土';
+const wdOf=s=>{const[y,m,d]=s.split('-').map(Number);return WD[new Date(y,m-1,d).getDay()]};
+const yearOf=s=>s?+s.slice(0,4):new Date().getFullYear();
+const baseName=s=>nk(s).replace(/\s*決勝$/,'');
+const isFinal=s=>/決勝$/.test(nk(s));
+function mdRange(d,d2){if(!d)return'日程未定';const[,m,a]=d.split('-').map(Number);if(!d2||d2===d)return `${m}月${a}日`;const[,m2,b]=d2.split('-').map(Number);
+  if(m2!==m)return `${m}月${a}日・${m2}月${b}日`;return b-a===1?`${m}月${a}・${b}日`:`${m}月${a}～${b}日`}
+
+/* 要項の雛形（2026年の要項Excelから） */
+const FEE=(q,f,fs,no)=>`予選　${q}円（中部ビリヤード振興協力金500円を含む）\n決勝　${f}円（シード選手は ${fs}円）\n（予選無き場合は、${no}円）`;
+const FEE1=p=>`${p}円（中部ビリヤード振興協力金500円を含む）`;
+const CS='ＣＳカード所持者（必携）',HOJO='\n（新規登録・期限更新の方は中部支部より1,000円補助）';
+const DR2='予選　Dコード（大会競技規定参照）\n決勝　Bコード',DR1='Dコード（大会競技規定参照）';
+const N1='※参加人数により会場追加・競技方法等変更になる場合があります',N2=N1+'\n※試合開始時刻に遅れた場合は参加不可とし、その場合でも参加費はいただきます';
+const I=(k,v,c)=>({k,v:v||'',c:!!c}),A=(a,k,v,c)=>({k,a,v:v||'',c:!!c});
+const HEAD=x=>[A('date','開催日時'),A('venue','会場',x||'')],TAIL=[A('deadline','申込締切日'),A('apply','申込場所'),A('host','主催')];
+const M3C='予選　20点　組分けリーグ戦　45キュー両者負け\n決勝　25点　７名リーグ戦　50キュー両者負け\nタイム制40秒　ジョーカー2枚';
+const SHIZ='（静岡支部から出場希望がある場合決勝１名シード）';
+const YT=[
+ {id:'3c',m:['中部スリークッション選手権大会'],name:'中部スリークッション選手権大会',sub:'兼　代表決定戦',two:1,kai:63,z:'全日本3C',items:[...HEAD(),I('競技方法',M3C),A('seed','シード選手','山本貴之　プロ'),A('rep','代表','3名選抜（派遣費あります）',1),I('会費',FEE('6,500','10,000','10,500','13,500')),I('参加資格',CS+'　三段以上'+HOJO),I('服装コード',DR2),...TAIL],notes:N1},
+ {id:'shi',m:['中部アマ四ッ球選手権大会','中部アマ四ツ球選手権大会'],name:'中部アマ四ツ球選手権大会',sub:'兼　代表決定戦',two:1,kai:54,z:'全アマ四ッ球',items:[...HEAD(),I('競技方法','予選　100点　組分けリーグ戦\n決勝　120点　7名リーグ戦'),A('seed','シード選手','岩佐泰樹　選手'),A('rep','代表','選抜人数後日',1),I('会費',FEE('4,500','8,000','8,500','11,500')),I('参加資格',CS+'　二段以上'+HOJO),I('服装コード',DR2),...TAIL],notes:N1},
+ {id:'tan',m:['中部スリークッション短距離杯争奪戦'],name:'中部スリークッション短距離杯争奪戦',kai:58,items:[...HEAD(),I('競技方法','予選　10点　組分けリーグ戦\n決勝　10点　シングルトーナメント'),I('会費',FEE1('5,500')),I('参加資格',CS+HOJO),I('服装コード',DR1),...TAIL],notes:N1},
+ {id:'kyu',m:['球王戦'],name:'中部アマクラス別 球王戦',kai:21,items:[A('date','開催日時'),A('kyuo','競技種目'),I('競技方法','カードル：A・B・C級とも持ち点\nスリークッション：A級20点（持ち点18以上）\nB級：持ち点6掛け（A級と混合の場合あり）'),I('会費',FEE1('4,500')),I('参加資格',CS),I('服装コード',DR1),...TAIL],notes:N1},
+ {id:'band',m:['中部バンド選手権大会'],name:'中部バンド選手権大会',sub:'兼　代表決定戦',two:1,kai:27,z:'全バンド',items:[...HEAD(SHIZ),I('競技方法','予選　50点　組分けリーグ戦\n決勝　60点　7名リーグ戦'),A('rep','代表','3名選抜（派遣費あります）',1),A('seed','シード選手','水谷 幸治 プロ'),I('会費',FEE('6,500','10,000','10,500','13,500')),I('参加資格',CS+'　三段以上'),I('服装コード',DR2),...TAIL],notes:N1},
+ {id:'a3c',m:['中部アマスリークッション選手権大会'],name:'中部アマスリークッション選手権大会',sub:'兼　代表決定戦',two:1,kai:61,z:'全アマ3C',items:[...HEAD(),I('競技方法',M3C),A('seed','シード選手','笠井大輔　選手'),A('rep','代表','2名選抜（派遣費あります）',1),I('会費',FEE('4,500','8,000','8,500','11,500')),I('参加資格',CS+'　二段以上'),I('服装コード',DR2),...TAIL],notes:N1},
+ {id:'fes3',m:['中部スリークッションフェスティバル'],name:'中部スリークッションフェスティバル',kai:24,items:[...HEAD(),I('競技方法','持点5掛け（切り上げ）\n予選：組分けリーグ戦\n決勝：ハンディシングルトーナメント'),I('会費',FEE1('4,000')),I('参加資格',CS),I('服装コード',DR1),...TAIL],notes:N1},
+ {id:'cad',m:['中部カードル47/2選手権大会'],name:'中部カードル47/2選手権大会',sub:'兼　代表決定戦',two:1,kai:54,z:'全カードル',items:[...HEAD(),I('競技方法','予選　80点　組分けリーグ戦\n決勝　100点　７名リーグ戦\n'+SHIZ),A('seed','シード選手','岩佐泰樹　選手'),A('rep','代表','2名選抜（派遣費ありません）、主管地枠1名',1),I('会費',FEE('6,500','10,000','10,500','13,500')),I('参加資格',CS+'　三段以上'),I('服装コード',DR2),...TAIL],notes:N1+'\n参加選手の方は全日本選手権の審判にご協力をお願いします'},
+ {id:'tanop',m:['中部スリークッション短距離オープン'],name:'中部スリークッション短距離オープン',kai:5,items:[...HEAD(),I('競技方法','予選　組分けハンディ リーグ戦\n決勝　8名ハンディ シングルトーナメント'),I('ハンディ','JPBF所属3Cプレイヤー　13点\nアマタイトルホルダー　12点\n30点以上　10点\n25〜29点　9点\n20〜24点　7点\n15〜19点　5点\n11〜14点　3点\n10点以下　3点エニエニ'),I('会費',FEE1('3,500')),I('参加資格',CS),I('服装コード',DR1),...TAIL],notes:N2},
+ {id:'acad',m:['中部アマカードル42/2選手権大会'],name:'中部アマカードル42/2選手権大会',sub:'兼　代表決定戦',two:1,kai:54,z:'全アマカードル',items:[...HEAD(),I('競技方法','予選　80点　組分けリーグ戦\n決勝　100点　7名リーグ戦\n'+SHIZ),A('seed','シード選手','加藤　秀嶽　選手'),A('rep','代表','3名選抜（派遣費あります）',1),I('会費',FEE('4,500','7,000','7,500','10,500')),I('参加資格',CS+'　二段以上'),I('服装コード',DR2),...TAIL],notes:N2},
+ {id:'bfes',m:['中部バンドフェスティバル'],name:'中部バンドフェスティバル',kai:20,items:[...HEAD(),I('競技方法','予選：組分けリーグ戦\n決勝：シングルトーナメント\nバンド選手権出場経験者50点\nBクラス30点　Cクラス15点'),I('会費',FEE1('4,000')),I('参加資格',CS),I('服装コード',DR1),...TAIL],notes:N2},
+ {id:'eni',m:['中部スリークッションエニエニ戦ペアマッチ','中部スリークッションエニエニ戦'],name:'中部スリークッションエニエニ戦',sub:'ペアマッチ',kai:6,items:[...HEAD(),I('競技方法','2名の持点2掛け（切り上げ）'),I('会費','ペアで5,000円\n（中部ビリヤード振興協力金500円×2名を含む）'),I('参加資格',CS),I('服装コード',DR1),...TAIL],notes:'※エントリー6組以上で開催\n'+N2},
+ {id:'aband',m:['中部アマバンド選手権大会'],name:'中部アマバンド選手権大会',sub:'兼　代表決定戦',two:1,kai:12,z:'全アマバンド',items:[...HEAD(SHIZ),A('seed','シード選手','佐藤　善正　選手'),I('競技方法','予選　40点　組分けリーグ戦\n決勝　50点　７名リーグ戦'),A('rep','代表','2名選抜（派遣費ありません）、主管地枠1名',1),I('会費',FEE('4,500','8,000','8,500','11,500')),I('参加資格',CS+'　二段以上'),I('服装コード',DR2),...TAIL],notes:N2},
+ {id:'nagoya',m:['名古屋まつりアマ競技大会（スリークッションの部）','名古屋まつり'],pre:'第72回名古屋まつり協賛',name:'中部アマビリヤード競技大会',kai:68,items:[...HEAD(),I('競技種目','スリークッション'),I('競技方法','持点4掛け（切り上げ）\n予選：組分けリーグ戦\n決勝：シングルトーナメント'),I('会費',FEE1('4,000')),I('参加資格',CS),I('服装コード',DR1),A('deadline','申込締切日'),A('apply','申込場所'),I('主催等','主催　日本ビリヤード協会中部支部\n後援　中日新聞社・東海テレビ放送\n協賛　愛知県・名古屋市',1)],notes:N2},
+ {id:'c3',m:['スリークッションセントラルカップ'],name:'スリークッションセントラルカップ',kai:4,items:[...HEAD(),I('競技方法','持点トーナメント　45キュードロー\n予選：Wイリミネーション\nベスト8～：シングルトーナメント\nタイムルール40秒　ジョーカー2枚'),I('会費',FEE1('4,000')),I('参加資格',CS+HOJO),I('服装コード',DR1),...TAIL],notes:N2},
+ {id:'ccad',m:['カードル42/2セントラルカップ'],name:'カードル42/2セントラルカップ',kai:4,items:[...HEAD(),I('競技方法','持点ハンディキャップリーグ戦総当たり\n50点以下50%、90点以下60%、100点以上70%の持点\n12名以上参加の場合は2組リーグとし、各組上位2名のシングルトーナメントにて順位決定'),I('会費',FEE1('4,000')),I('参加資格',CS+HOJO),I('服装コード',DR1),...TAIL],notes:N2},
+ {id:'xmas',m:['中部スリークッションクリスマスカップ'],name:'中部スリークッションクリスマスカップ',kai:23,items:[...HEAD(),I('競技方法','持点4掛け（切り上げ）\n予選：組分けリーグ戦\n決勝：ハンディシングルトーナメント'),I('会費',FEE1('4,000')),I('参加資格',CS+HOJO),I('服装コード',DR1),...TAIL],notes:N2}];
+const GEN={id:'gen',m:[],name:'',kai:1,items:[...HEAD(),I('競技方法','',1),I('会費','',1),I('参加資格',CS),I('服装コード',DR1),...TAIL],notes:N2};
+const REP_OLD={'3c':'3月6～9日　関東支部\n第83回全日本スリークッション選手権大会',shi:'5月23・24日　関東支部\n第68回全日本アマ四ツ球選手権大会',band:'7月4・5日　開催地区：関東支部\n第32回全日本バンド選手権大会',a3c:'日程：10/31・11/1　※予定　開催地区：未定\n第75回全日本アマスリークッション選手権大会',cad:'9月12・13日　開催地区：中部支部（いぐち）\n第57回全日本カードル47/2選手権大会',acad:'10月17・18日　開催地区：九州支部\n第57回全日本アマカードル42/2選手権大会',aband:'12月5・6日　開催地区：中部支部　いぐち\n第14回全日本アマバンド選手権大会'};
+function tplFor(series){const b=baseName(series);if(!b)return null;return YT.find(t=>t.m.some(x=>nk(x)===b))||YT.find(t=>t.m.some(x=>b.includes(nk(x))))||null}
+const bump=(s,n)=>n?String(s).replace(/第(\d+)回/g,(m,k)=>`第${+k+n}回`):s;
+
+/* 予定表から、この大会の予選・決勝・同じ大会の別日（球王戦）を探す */
+function allEv(){return[...SCH().map(e=>({d:e.d,n:e.n,v:e.v,e})),...Object.values(db.list).map(x=>({d:x.info.date,n:x.info.series,v:x.info.venue}))].filter(x=>x.d&&x.n)}
+const near=(a,b,days)=>{const t=s=>new Date(s+'T00:00:00').getTime();return Math.abs(t(a)-t(b))<=days*864e5};
+function schedOf(t){const d=t.info.date,n=nk(t.info.series);return SCH().find(e=>e.d===d&&nk(e.n)===n)||null}
+function pairOf(t){const I=t.info,b=baseName(I.series),fin=isFinal(I.series),Y=t.yoko||{};let q={d:I.date,v:I.venue},f=null;const ev=allEv();
+  if(fin){f={d:I.date,v:I.venue};const c=ev.filter(x=>nk(x.n)===b&&x.d<I.date&&near(x.d,I.date,45)).sort((a,b)=>b.d.localeCompare(a.d))[0];q=c?{d:c.d,v:c.v}:{d:'',v:''}}
+  else if(I.date){const c=ev.filter(x=>nk(x.n)===b+' 決勝'&&x.d>I.date&&near(x.d,I.date,45)).sort((a,b)=>a.d.localeCompare(b.d))[0];if(c)f={d:c.d,v:c.v}}
+  f=f||{d:'',v:''};if(Y.fd)f.d=Y.fd;if(Y.fv)f.v=Y.fv;return{q,f}}
+function kyuoSibs(t){const y=yearOf(t.info.date);const L=SCH().filter(e=>tplFor(e.n)?.id==='kyu'&&yearOf(e.d)===y&&!isFinal(e.n));
+  return L.length?L.map(e=>({d:e.d,v:e.v,div:(nk(e.n).match(/[（(](.+?)[)）]/)||[])[1]||''})):[{d:t.info.date,v:t.info.venue,div:''}]}
+const zenOf=(ab,y)=>EXT.find(x=>x.ab===ab&&yearOf(x.d)===y&&x.src==='zc')||null;
+
+/* 要項データを作る（前回の同じ大会の要項があればそれを、なければ雛形を元にする） */
+function buildYoko(t){const tp=tplFor(t.info.series)||GEN;const y=yearOf(t.info.date);
+  const prev=Object.values(db.list).filter(x=>x!==t&&x.yoko&&x.yoko.tk===tp.id&&x.info.date&&x.info.date<(t.info.date||'9999')).sort((a,b)=>a.info.date.localeCompare(b.info.date)).pop();
+  const src=prev?prev.yoko:tp;const diff=y-(prev?yearOf(prev.info.date):2026);
+  const items=src.items.map(it=>({k:it.k,a:it.a||'',v:it.c&&!it.a?bump(it.v,diff):it.v,c:!!it.c,ok:!it.c}));
+  return{tk:tp.id,from:prev?`前回（${prev.info.date.slice(0,4)}年 ${titleOf(prev)}）の要項`:tp===GEN?'白紙の雛形':'2026年の要項（Excel）',pre:bump(src.pre||'',diff),name:src.name||baseName(t.info.series),sub:src.sub||'',two:!!src.two,fd:'',fv:'',time:'',items,notes:src.notes||''}}
+function ensureYoko(t,persist){const tp=tplFor(t.info.series)||GEN;if(!t.yoko||t.yoko.tk!==tp.id){t.yoko=buildYoko(t);if(persist&&!RO)save()}return t.yoko}
+
+/* 表示用に、自動の項目を計算する */
+function autoLines(t,it){const Y=t.yoko,I=t.info,tm=Y.time||db.ycfg.time,P=pairOf(t),tp=YT.find(x=>x.id===Y.tk)||GEN,y=yearOf(I.date);
+  const fd=s=>s?fmtDate(s):'（日付未定）';
+  switch(it.a){
+  case'date':if(Y.tk==='kyu'){const S=kyuoSibs(t);if(new Set(S.map(s=>s.d)).size>1)return S.map(s=>`${s.div?s.div.split(/\s/)[0]+'　':''}${fd(s.d)}　${tm}`)}
+    return Y.two?[`予選　${fd(P.q.d)}　${tm}`,`決勝　${fd(P.f.d)}　${tm}`]:[`${fd(P.q.d)}　${tm}`];
+  case'venue':return[...(Y.two?[`予選　${P.q.v||'未定'}`,`決勝　${P.f.v||'未定'}`]:[P.q.v||'未定']),...(it.v?it.v.split('\n'):[])];
+  case'kyuo':return kyuoSibs(t).map(s=>`${s.div||'種目'}　会場：${s.v||'未定'}`);
+  case'deadline':{const first=Y.tk==='kyu'?kyuoSibs(t).map(s=>s.d).filter(Boolean).sort()[0]:P.q.d;if(!first)return['（日付未定）','加盟店より申込お願いいたします'];const dl=addDays(first,-6);const[yy,m,d]=dl.split('-').map(Number);return[`${yy}年${m}月${d}日（${wdOf(dl)}曜24時）　これ以降の申込不可`,'加盟店より申込お願いいたします']}
+  case'apply':return(yearOf(Y.two?P.q.d||I.date:I.date)<2027?APPLY_OLD:applyNow()).split('\n');
+  case'host':return[db.ycfg.host];
+  case'seed':{const e=schedOf(t)||SCH().find(x=>nk(x.n)===baseName(I.series)&&x.d===P.q.d);if(e&&'s' in e)return[e.s?`${e.s}　選手`:'未定'];if(e&&yearOf(e.d)>=2027)return['未定'];return it.v.split('\n')}
+  case'rep':{const z=tp.z&&zenOf(tp.z,y);let head;if(z){const kai=(z.n.match(/第\d+回/)||[''])[0];const nm=z.n.replace(/^.*?第\d+回\s*/,'');head=[`${mdRange(z.d,z.d2)}　開催地区：${z.h}${z.v&&z.v!=='未定'?'（'+z.v+'）':''}`,`${kai}${nm}`]}
+    else head=bump(REP_OLD[tp.id]||'',y-2026).split('\n').filter(Boolean);return[...head,...(it.v?it.v.split('\n'):[])]}
+  }return[]}
+function yokoView(t){const Y=ensureYoko(t,false);return{pre:Y.pre?Y.pre.split('\n'):[],title:`第${t.info.kai}回 ${Y.name}`,sub:Y.sub,
+  items:Y.items.map(it=>({k:it.k,lines:(it.ov!=null&&it.ov!==''?it.ov:it.a?autoLines(t,it).join('\n'):it.v).split('\n')})).filter(x=>x.lines.some(l=>l.trim())),notes:Y.notes?Y.notes.split('\n'):[]}}
+
+/* 文字幅をはかって折り返す */
+const MC=document.createElement('canvas').getContext('2d');const FONT='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif';
+const tw=(s,fs,b)=>{MC.font=`${b?'700 ':''}${fs}px ${FONT}`;return MC.measureText(s).width};
+function wrap(s,fs,max,b){const out=[];let cur='';for(const ch of String(s)){if(tw(cur+ch,fs,b)>max&&cur){if(/^[）)、。」』・]$/.test(ch)){cur+=ch;continue}out.push(cur);cur=ch}else cur+=ch}out.push(cur);return out}
+const fit=(s,fs,max,b)=>{const w=tw(s,fs,b);return w>max?fs*max/w:fs};
+const T_=(x,y,s,fs,o='')=>`<text x="${x}" y="${y}" font-size="${fs.toFixed(1)}" ${o}>${esc(s)}</text>`;
+const PW=760,PH=1075;const NBA_MARK='data:image/png;base64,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';
+function yokoSvg(t){const V=yokoView(t);let s=`<image href="${NBA_MARK}" x="40" y="26" width="70" height="70"/>`,y=78;const cx=PW/2;
+  V.pre.forEach(l=>{s+=T_(cx,y,l,fit(l,20,PW-120),'text-anchor="middle"');y+=32});
+  s+=T_(cx,y+4,V.title,fit(V.title,28,PW-100,1),'text-anchor="middle" font-weight="700"');y+=42;
+  if(V.sub){s+=T_(cx,y,V.sub,20,'text-anchor="middle"');y+=34}
+  y+=24;s+=T_(cx,y,'大会開催要項',24,'text-anchor="middle" font-weight="700" letter-spacing="8"');s+=`<line x1="${cx-110}" y1="${y+10}" x2="${cx+110}" y2="${y+10}" stroke="#14201a" stroke-width="1.5"/>`;y+=56;
+  const xv=228,mx=PW-xv-50;
+  V.items.forEach(it=>{s+=T_(70,y,'★',16,'style="fill:#0c5a3a"')+T_(94,y,it.k,fit(it.k,17,104,1),'font-weight="700"')+T_(206,y,'：',17);
+    it.lines.forEach(l=>wrap(l,16,mx).forEach(w=>{s+=T_(xv,y,w,16);y+=27}));y+=13});
+  y+=14;V.notes.forEach(l=>wrap(l,14,PW-140).forEach(w=>{s+=T_(70,y,w,14);y+=23}));
+  const h=y+30,sc=h>PH?PH/h:1;
+  return{str:`<svg xmlns="http://www.w3.org/2000/svg" width="${PW}" height="${PH}" viewBox="0 0 ${PW} ${PH}"><rect width="100%" height="100%" fill="#fff"/>${SVGCSS}<g transform="translate(${(PW*(1-sc)/2).toFixed(1)},0) scale(${sc.toFixed(4)})">${s}</g></svg>`,w:PW,h:PH}}
+
+/* ---------- 大会要項タブ ---------- */
+const SRCN={chubu:'中部キャロム',zc:'全日本キャロム',zp:'全日本プール',zs:'スヌーカー',tokai:'東海ポケット',shiz:'静岡キャロム',rel:'関連大会'};
+function renderYoko(){const t=T;if(!t)return;const Y=ensureYoko(t,true);const I=t.info;
+  $('#ySrc').textContent=`元にしたもの：${Y.from}`;
+  $('#y-pre').value=Y.pre;$('#y-name').value=Y.name;$('#y-sub').value=Y.sub;$('#y-ttl').textContent=`第${I.kai}回 ${Y.name}`;
+  $('#y-two').checked=Y.two;$('#y-final').hidden=!Y.two;const P=pairOf(t);$('#y-fd').value=P.f.d||'';$('#y-time').value=Y.time;$('#y-time').placeholder=db.ycfg.time;
+  chips($('#y-fv'),'venues',P.f.v,v=>{Y.fv=v;save();renderYoko()},{title:'決勝の会場'});
+  $('#y-fdN').textContent=Y.fd?'手で入れた日付です':'予定表から自動で入っています';
+  const chk=Y.items.filter(it=>it.c&&!it.ok).length;$('#yChk').hidden=!chk;$('#yChk').textContent=`黄色の${chk}項目は毎年変わります。内容を確認して「確認した」を押してください。`;
+  $('#yItems').innerHTML=Y.items.map((it,i)=>{const auto=!!it.a,val=it.ov!=null?it.ov:auto?autoLines(t,it).join('\n'):it.v;const rows=Math.max(1,val.split('\n').length);
+    return `<div class="yit${it.c&&!it.ok?' need':''}" data-i="${i}"><div class="row"><input class="yk" value="${esc(it.k)}" aria-label="項目名"><span style="flex:1"></span>${auto?`<span class="ytag">${it.ov!=null?'手で書き換え中':'自動'}</span>`:''}${it.c&&!it.ok?'<button data-ok>確認した</button>':''}<button data-up aria-label="上へ">↑</button><button data-dn aria-label="下へ">↓</button><button data-x aria-label="消す">×</button></div>
+      <textarea class="yv" rows="${rows}" aria-label="${esc(it.k)}"${auto&&it.ov==null?' data-auto':''}>${esc(val)}</textarea>${auto&&it.ov!=null?'<button data-auto-back class="ylink">自動に戻す</button>':''}${auto&&it.ov==null&&(it.a==='venue'||it.a==='rep')?`<label class="note" style="display:block;margin-top:4px">下に足す行<input class="yex" value="${esc(it.v)}"></label>`:''}</div>`}).join('');
+  $('#y-notes').value=Y.notes;
+  const y=yearOf(I.date);$('#yYearBtn').textContent=`${y}年の要項を全部まとめてPDF`;
+  renderYokoMail();renderYokoPrev()}
+function renderYokoPrev(){$('#yPrev').innerHTML=yokoSvg(T).str.replace('<svg ','<svg style="width:100%;height:auto" ')}
+function yokoMail(){const Y=ensureYoko(T,false),I=T.info,P=pairOf(T);const sub=`第${I.kai}回 ${Y.name}　大会開催要項`;const dl=autoLines(T,{a:'deadline'})[0];
+  const body=`加盟店各位\n\nお疲れさまです。\n${fmtDate(P.q.d)||''}　第${I.kai}回 ${Y.name}の大会開催要項をPDFで添付しますので、店内掲示と選手へのご案内をお願いいたします。\n\n申込締切：${dl.replace(/　これ以降の申込不可$/,'')}\n${shareLine()}\nよろしくお願いいたします。\n\n${db.office.name}`;return{sub,body}}
+function renderYokoMail(){const Y=T.yoko;if(!Y)return;if(!Y.mail)Y.mail=db.contacts.map(c=>c.email);const names=db.contacts.filter(c=>Y.mail.includes(c.email)).map(c=>c.name);
+  $('#yTo').innerHTML=names.length?esc(names.length>3?`${names.slice(0,3).join('、')} ほか${names.length-3}件`:names.join('、'))+'<span class="cv">▾</span>':'<span class="ph">選んでください（メール名簿から）</span><span class="cv">▾</span>';
+  $('#yBcc').checked=Y.bcc!==false;const to=db.contacts.filter(c=>Y.mail.includes(c.email)).map(c=>c.email);const{sub,body}=yokoMail();
+  const q=(Y.bcc!==false?['bcc='+to.map(encodeURIComponent).join(',')]:[]).concat(['subject='+encodeURIComponent(sub),'body='+encodeURIComponent(body)]).join('&');
+  $('#yLink').innerHTML=to.length?`<a class="mlink" href="mailto:${Y.bcc!==false?'':to.map(encodeURIComponent).join(',')}?${q}"><button tabindex="-1">② メールを開く（${to.length}件）</button></a>`:'<span class="note" style="margin:0">送り先を選ぶと「② メールを開く」が出ます</span>'}
+const yokoFile=t=>`${`第${t.info.kai}回${t.yoko?t.yoko.name:''}`.replace(/[^\p{L}\p{N} _.-]/gu,'')}大会開催要項.pdf`;
+async function pdfOf(pages){const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});for(let i=0;i<pages.length;i++)addPages(pdf,await canvasOf(pages[i]),i===0);return pdf.output('blob')}
+async function savePdf(pages,name){if(!window.jspdf){toast('PDF機能を準備中です。少し待ってもう一度');return}try{const b=await pdfOf(pages);if(!dl){toast('この画面ではファイルを保存できません');return}await dl.save({filename:name,data:b});toast('PDFを保存しました')}catch(e){console.error(e);toast('PDFを保存できませんでした')}}
+$('#yPdf').onclick=()=>savePdf([yokoSvg(T)],yokoFile(T));
+$('#yPdf2').onclick=()=>$('#yPdf').click();
+$('#yPng').onclick=()=>makePng(yokoSvg(T)).catch(()=>toast('画像を作れませんでした'));
+$('#yCopy').onclick=async()=>{const{sub,body}=yokoMail();try{await navigator.clipboard.writeText(`件名：${sub}\n\n${body}`);toast('文面をコピーしました')}catch(e){toast('コピーできませんでした')}};
+$('#yTo').onclick=()=>{const Y=T.yoko;openPicker({title:'送り先（複数選べます）',multi:true,options:()=>db.contacts.map(c=>({v:c.email,label:c.person?`${c.name}（${c.person}）`:c.name})),value:()=>Y.mail,onPick:em=>{Y.mail=Y.mail.includes(em)?Y.mail.filter(x=>x!==em):[...Y.mail,em];save()},onClose:()=>renderYokoMail()})};
+$('#yBcc').onchange=e=>{T.yoko.bcc=e.target.checked;save();renderYokoMail()};
+const yEd=(fn,full)=>{fn(T.yoko);save();full?renderYoko():renderYokoPrev()};
+$('#y-pre').oninput=e=>yEd(Y=>Y.pre=e.target.value);$('#y-sub').oninput=e=>yEd(Y=>Y.sub=e.target.value);$('#y-notes').oninput=e=>yEd(Y=>Y.notes=e.target.value);
+$('#y-name').oninput=e=>yEd(Y=>{Y.name=e.target.value;$('#y-ttl').textContent=`第${T.info.kai}回 ${Y.name}`});
+$('#y-time').oninput=e=>yEd(Y=>Y.time=e.target.value.trim());
+$('#y-two').onchange=e=>yEd(Y=>Y.two=e.target.checked,1);
+$('#y-fd').onchange=e=>yEd(Y=>Y.fd=e.target.value,1);
+$('#y-fdR').onclick=()=>yEd(Y=>{Y.fd='';Y.fv=''},1);
+$('#yItems').addEventListener('input',e=>{const r=e.target.closest('[data-i]');if(!r)return;const it=T.yoko.items[+r.dataset.i];
+  if(e.target.classList.contains('yk'))it.k=e.target.value;else if(e.target.classList.contains('yex'))it.v=e.target.value;
+  else if(e.target.classList.contains('yv')){if(it.a)it.ov=e.target.value;else it.v=e.target.value;if(it.c)it.ok=true;e.target.rows=Math.max(1,e.target.value.split('\n').length)}
+  save();renderYokoPrev()});
+$('#yItems').addEventListener('focusout',e=>{if(e.target.matches('.yv[data-auto]')||e.target.classList.contains('yex'))setTimeout(()=>{if(!busy())renderYoko()},50)});
+$('#yItems').addEventListener('click',e=>{const r=e.target.closest('[data-i]');if(!r)return;const L=T.yoko.items,i=+r.dataset.i;
+  if(e.target.closest('[data-ok]'))L[i].ok=true;else if(e.target.closest('[data-x]'))L.splice(i,1);else if(e.target.closest('[data-up]')){if(i>0)[L[i-1],L[i]]=[L[i],L[i-1]]}else if(e.target.closest('[data-dn]')){if(i<L.length-1)[L[i+1],L[i]]=[L[i],L[i+1]]}else if(e.target.closest('[data-auto-back]'))delete L[i].ov;else return;save();renderYoko()});
+$('#yAdd').onclick=()=>{T.yoko.items.splice(Math.max(0,T.yoko.items.findIndex(x=>x.a==='deadline')),0,{k:'新しい項目',a:'',v:'',c:false,ok:true});save();renderYoko()};
+let yResetArm=0;$('#yReset').onclick=e=>{if(!yResetArm){yResetArm=1;e.target.textContent='書き換えた所が消えます。もう一度押す';setTimeout(()=>{yResetArm=0;e.target.textContent='雛形から作り直す'},3000);return}yResetArm=0;e.target.textContent='雛形から作り直す';const m=T.yoko&&T.yoko.mail;T.yoko=buildYoko(T);if(m)T.yoko.mail=m;save();renderYoko();toast('作り直しました')};
+['apply','host','time'].forEach(k=>{const el=$('#yc-'+k);el.oninput=()=>{db.ycfg[k]=el.value;save();renderYokoPrev()}});
+function renderYcfg(){if(db.ycfg.apply===APPLY_OLD)db.ycfg.apply=APPLY_NEW;['apply','host','time','foot'].forEach(k=>{const el=$('#yc-'+k);if(el&&document.activeElement!==el)el.value=db.ycfg[k]})}
+
+/* 1年分まとめて：予定表のその年の中部の大会（決勝の日は予選の要項に入るので除く）。アプリにある大会はその要項を使う */
+function yearTourns(y){const out=[],seen=new Set();
+  SCH().filter(e=>yearOf(e.d)===y&&!isFinal(e.n)).forEach(e=>{const tp=tplFor(e.n);if(!tp)return;const key=tp.id==='kyu'?'kyu':tp.id+e.d;if(seen.has(key))return;seen.add(key);
+    let t=Object.values(db.list).find(x=>x.info.date===e.d&&nk(x.info.series)===nk(e.n));
+    if(!t)t={info:{series:e.n,kai:e.k?+e.k:(tp.kai+(y-2026)),date:e.d,venue:e.v,title:''}};ensureYoko(t,false);out.push(t)});
+  return out.sort((a,b)=>a.info.date.localeCompare(b.info.date))}
+async function yearPdf(y){const L=yearTourns(y);if(!L.length){toast(`${y}年の大会が予定表にありません`);return}toast(`${L.length}大会の要項を作っています…`);await savePdf(L.map(yokoSvg),`${y}年 中部支部キャロム 大会開催要項.pdf`)}
+$('#yYearBtn').onclick=()=>yearPdf(yearOf(T.info.date));
+
+/* ---------- 年間スケジュールタブ ---------- */
+let calY=null;const calSrc=new Set(['chubu','zc','rel','shiz']);
+const allYears=()=>[...new Set([...SCH().map(e=>yearOf(e.d)),...EXT.filter(x=>x.d).map(x=>yearOf(x.d))])].sort();
+function calRows(y){const R=[];SCH().forEach((e,i)=>{if(yearOf(e.d)===y)R.push({d:e.d,d2:e.d2||'',n:e.n,k:e.k,v:e.v,src:'chubu',i,e})});
+  EXT.forEach(x=>{if(x.d&&yearOf(x.d)===y)R.push({d:x.d,d2:x.d2,n:x.n,v:x.v||'',src:x.src})});return R.sort((a,b)=>a.d.localeCompare(b.d)||(a.src==='chubu'?-1:1))}
+function renderCal(){const ys=allYears();if(!calY){const now=new Date();calY=now.getMonth()>=10?now.getFullYear()+1:now.getFullYear();if(!ys.includes(calY))calY=ys[ys.length-1]}
+  $('#cYears').innerHTML=ys.map(y=>`<button data-y="${y}" aria-pressed="${y===calY}">${y}年</button>`).join('');
+  $('#cSrc').innerHTML=Object.entries(SRCN).map(([k,l])=>`<button data-s="${k}" aria-pressed="${calSrc.has(k)}" class="src-${k}">${l}</button>`).join('');
+  $('#cYoko').textContent=`${calY}年の要項を全部まとめてPDF`;$('#cPoster').textContent=`${calY}年のスケジュール表（ポスター）PDF`;
+  const R=calRows(calY).filter(r=>calSrc.has(r.src));let h='',mo=0;const today=ymdOf(new Date());
+  R.forEach(r=>{const m=+r.d.slice(5,7);if(m!==mo){mo=m;h+=`<h3 class="cm">${m}月</h3>`}
+    const fin=r.src==='chubu'&&isFinal(r.n),tp=r.src==='chubu'&&tplFor(r.n);const sub=r.e?(fin?`決勝${r.e.s?'　シード '+r.e.s+'選手':''}`:r.e.w?`${r.e.wl||'前年度優勝者'}　${r.e.w}`:''):'';
+    h+=`<div class="cr src-${r.src}${r.d<today?' past':''}"><b class="cd">${mdRange(r.d,r.d2).replace(/^\d+月/,'')}<small>（${wdOf(r.d)}）</small></b><span class="cn"><span>${r.k&&!fin?'第'+esc(r.k)+'回 ':''}${esc(r.n)}</span>${sub?`<small>${esc(sub)}</small>`:''}</span><span class="cv2">${esc(r.v||'')}</span>${r.src==='chubu'?`<button data-open="${r.i}">${tp&&!fin?'要項・運営':'開く'}</button>`:`<span class="ctag">${SRCN[r.src]}</span>`}</div>`});
+  $('#cList').innerHTML=h||'<p class="note">この年の予定はまだありません。</p>';renderSchEd();applyRO()}
+$('#cYears').onclick=e=>{const b=e.target.closest('[data-y]');if(b){calY=+b.dataset.y;renderCal()}};
+$('#cSrc').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s;calSrc.has(k)?calSrc.delete(k):calSrc.add(k);renderCal()};
+/* 予定表の大会を開く：アプリの大会になければ作って、要項タブへ */
+function openSched(e){const f=isFinal(e.n);let t=Object.values(db.list).find(x=>x.info.date===e.d&&nk(x.info.series)===nk(e.n));
+  if(!t&&f){const b=baseName(e.n);t=Object.values(db.list).find(x=>nk(x.info.series)===b&&x.info.date&&x.info.date<e.d&&near(x.info.date,e.d,45))}
+  if(!t){if(RO){toast('この大会はまだ作られていません');return}const tp=tplFor(e.n);t=blank({series:e.n,kai:e.k?+e.k:(nextKai(e.n)||tp?.kai||1),date:e.d,venue:optPick('venues',e.v)});db.list[t.id]=t;T=t;const o=ops();const k=kindOf(e.n);if(k)o.kind=optPick('kinds',k);toast('大会を作りました')}
+  T=t;db.cur=t.id;save();renderAll();tab('yoko')}
+$('#cList').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openSched(SCH()[+b.dataset.open])});
+$('#cYoko').onclick=()=>yearPdf(calY);
+
+/* スケジュール表（ポスター） */
+function posterSvg(y){const W=PW,x0=24;const cols=[['月',34],['日',50],['回',38],['大会名',300],['服装',40],['OP/アマ',50],['会場',90],['全日本・他地区',110]];
+  const ev=SCH().filter(e=>yearOf(e.d)===y).sort((a,b)=>a.d.localeCompare(b.d));
+  const oth=EXT.filter(x=>x.d&&yearOf(x.d)===y&&x.src==='zc');
+  let s=`<image href="${NBA_MARK}" x="${x0}" y="14" width="54" height="54"/>`,yy=54;s+=T_(W/2,yy,`${y}年　中部支部キャロムスケジュール`,26,'text-anchor="middle" font-weight="700"');yy+=26;
+  const X=[];let cx=x0;cols.forEach(c=>{X.push(cx);cx+=c[1]});const TW=cx-x0;
+  s+=`<rect x="${x0}" y="${yy}" width="${TW}" height="28" fill="#0c5a3a"/>`;cols.forEach((c,i)=>{s+=T_(X[i]+c[1]/2,yy+19,c[0],fit(c[0],12,c[1]-4,1),'text-anchor="middle" font-weight="700" style="fill:#fff"')});yy+=28;
+  const RH=31;for(let m=1;m<=12;m++){const L=ev.filter(e=>+e.d.slice(5,7)===m);const O=oth.filter(x=>+x.d.slice(5,7)===m);if(!L.length&&!O.length)continue;
+    const n=Math.max(L.length,1,Math.ceil(O.length*0.6));const top=yy;if(m%2)s+=`<rect x="${x0}" y="${top}" width="${TW}" height="${n*RH}" fill="#f1f6f3"/>`;
+    s+=T_(X[0]+cols[0][1]/2,top+n*RH/2+6,`${m}月`,14,'text-anchor="middle" font-weight="700"');
+    L.forEach((e,i)=>{const ry=top+i*RH,f=isFinal(e.n);const sub=f?(`（兼代表決定戦）${e.s?'　シード　'+e.s+'選手':''}`):e.w?`${e.wl||'前年度優勝者'}　${e.w}`:'';
+      s+=T_(X[1]+cols[1][1]/2,ry+20,mdRange(e.d,e.d2).replace(/^\d+月/,'').replace(/日$/,''),fit(mdRange(e.d,e.d2).replace(/^\d+月/,''),14,cols[1][1]-4,1),'text-anchor="middle" font-weight="700"');
+      if(!f&&e.k)s+=T_(X[2]+cols[2][1]/2,ry+20,e.k,13,'text-anchor="middle"');
+      const nm=f?'':nk(e.n);if(nm){s+=T_(X[3]+6,ry+(sub?15:20),nm,fit(nm,13.5,cols[3][1]-12,1),'font-weight="700"');if(sub)s+=T_(X[3]+10,ry+28,sub,fit(sub,10.5,cols[3][1]-16),'style="fill:#4b5a52"')}else s+=T_(X[3]+10,ry+20,sub,fit(sub,12,cols[3][1]-16),'style="fill:#4b5a52"');
+      s+=T_(X[4]+cols[4][1]/2,ry+20,e.c||(f?'B':'D'),13,'text-anchor="middle"');if(e.o)s+=T_(X[5]+cols[5][1]/2,ry+20,e.o,12,'text-anchor="middle"');
+      s+=T_(X[6]+cols[6][1]/2,ry+20,e.v||'',fit(e.v||'',13,cols[6][1]-6),'text-anchor="middle"');
+      if(i)s+=`<line x1="${X[1]}" y1="${ry}" x2="${X[7]}" y2="${ry}" stroke="#c9d3cd" stroke-width=".7"/>`});
+    const ol=O.map(x=>`${mdRange(x.d,x.d2).replace(/^\d+月/,'').replace(/日$/,'')} ${x.n.replace(/^(竹田杯|寛仁親王杯|寬仁親王牌|文部科学大臣賞)・/,'').replace(/選手権大会/,'').replace(/スリークッション/,'3C')}`);
+    let oy=top+13;ol.forEach(l=>wrap(l,9.5,cols[7][1]-8).slice(0,2).forEach(w=>{if(oy<top+n*RH-2){s+=T_(X[7]+4,oy,w,9.5,'style="fill:#4b5a52"');oy+=12}}));
+    yy+=n*RH;s+=`<line x1="${x0}" y1="${yy}" x2="${x0+TW}" y2="${yy}" stroke="#14201a" stroke-width="1"/>`}
+  const tb=80;X.slice(1).forEach(x=>{s+=`<line x1="${x}" y1="${tb}" x2="${x}" y2="${yy}" stroke="#14201a" stroke-width=".7"/>`});s+=`<rect x="${x0}" y="${tb}" width="${TW}" height="${yy-tb}" fill="none" stroke="#14201a" stroke-width="1.4"/>`;
+  yy+=24;['※　上記大会は都合により変更・中止となる場合があります。','※　テーブル・ボールの整備は各会場でお願いいたします。'].forEach(l=>{s+=T_(x0,yy,l,12);yy+=18});
+  yy+=6;db.ycfg.foot.split('\n').forEach(l=>{s+=T_(W-x0,yy,l,13,'text-anchor="end" font-weight="700"');yy+=20});
+  const h=yy+20,sc=h>PH?PH/h:1;return{str:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${PH}" viewBox="0 0 ${W} ${PH}"><rect width="100%" height="100%" fill="#fff"/>${SVGCSS}<g transform="translate(${(W*(1-sc)/2).toFixed(1)},0) scale(${sc.toFixed(4)})">${s}</g></svg>`,w:W,h:PH}}
+$('#cPoster').onclick=()=>savePdf([posterSvg(calY)],`${calY}年 中部支部キャロムスケジュール.pdf`);
+$('#cPosterPng').onclick=()=>makePng(posterSvg(calY)).catch(()=>toast('画像を作れませんでした'));
+$('#yc-foot').oninput=e=>{db.ycfg.foot=e.target.value;save()};
+
+/* 予定表の編集（事務局） */
+function renderSchEd(){const el=$('#schEd');if(!el||!$('#schEdBox').open)return;const L=SCH().map((e,i)=>({e,i})).filter(x=>yearOf(x.e.d)===calY);
+  el.innerHTML=`<table class="ros"><tr><th>日付</th><th>回</th><th>大会名</th><th>会場</th><th>服装</th><th>OP/アマ</th><th>シード</th><th>前年度優勝者</th><th></th></tr>${L.map(({e,i})=>`<tr data-i="${i}"><td><input type="date" data-k="d" value="${esc(e.d)}"></td><td><input data-k="k" value="${esc(e.k||'')}" style="width:4em"></td><td><input data-k="n" value="${esc(e.n)}" style="min-width:16em"></td><td><input data-k="v" value="${esc(e.v||'')}" style="width:7em"></td><td><input data-k="c" value="${esc(e.c||'')}" style="width:3em"></td><td><input data-k="o" value="${esc(e.o||'')}" style="width:4em"></td><td><input data-k="s" value="${esc(e.s||'')}" style="width:7em"></td><td><input data-k="w" value="${esc(e.w||'')}" style="width:9em"></td><td><button data-x aria-label="消す">×</button></td></tr>`).join('')}</table>`;
+  $('#schNext').textContent=`${calY}年をもとに${calY+1}年の予定表を作る`}
+$('#schEdBox').addEventListener('toggle',renderSchEd);
+$('#schEd').addEventListener('change',e=>{const r=e.target.closest('[data-i]');if(!r||!e.target.dataset.k)return;const x=SCH()[+r.dataset.i],k=e.target.dataset.k;x[k]=e.target.value.trim();if(k==='s'&&isFinal(x.n)){const q=SCH().find(z=>nk(z.n)===baseName(x.n)&&z.d<x.d&&near(z.d,x.d,45));if(q)q.s=x.s}SCH().sort((a,b)=>a.d.localeCompare(b.d));save();renderCal()});
+$('#schEd').addEventListener('click',e=>{if(!e.target.closest('[data-x]'))return;SCH().splice(+e.target.closest('[data-i]').dataset.i,1);save();renderCal()});
+$('#schAdd').onclick=()=>{SCH().push({d:`${calY}-01-01`,k:'',n:'新しい大会',v:'',c:'D',o:'OP'});SCH().sort((a,b)=>a.d.localeCompare(b.d));save();renderCal()};
+/* 次の年：同じ月の同じ「第○日曜」に移し、回を＋1。シード・優勝者は空にする */
+$('#schNext').onclick=()=>{const y=calY,ny=y+1;if(SCH().some(e=>yearOf(e.d)===ny)){toast(`${ny}年の予定はもうあります`);return}
+  const mv=s=>{if(!s)return'';const[,m,d]=s.split('-').map(Number);const dt=new Date(y,m-1,d),wd=dt.getDay(),nth=Math.ceil(d/7);let x=new Date(ny,m-1,1);while(x.getDay()!==wd)x.setDate(x.getDate()+1);x.setDate(x.getDate()+7*(nth-1));if(x.getMonth()!==m-1)x.setDate(x.getDate()-7);return ymdOf(x)};
+  SCH().filter(e=>yearOf(e.d)===y).forEach(e=>{const n={...e,d:mv(e.d),k:e.k?String(+e.k+1):''};if(e.d2)n.d2=addDays(n.d,(new Date(e.d2)-new Date(e.d))/864e5);delete n.s;delete n.w;delete n.wl;SCH().push(n)});
+  SCH().sort((a,b)=>a.d.localeCompare(b.d));calY=ny;save();renderCal();toast(`${ny}年の予定表（案）を作りました。日付を確認してください`)};
+
+/* ===== 共有（Firebase）：事務局はGoogleログインで書き込み、他の人は共通パスワードで閲覧のみ ===== */
+const FB_CONFIG={apiKey:"AIzaSyD_FkyYnlBAjnFK-pIHbw_7HINT6VqQPl8",authDomain:"chubu-carom.firebaseapp.com",projectId:"chubu-carom",storageBucket:"chubu-carom.firebasestorage.app",messagingSenderId:"1022558627052",appId:"1:1022558627052:web:809edb5827b4f380ddf1c9"};
+const VIEWER='etsuran@chubu-carom.web.app';
+const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
+const clean=o=>JSON.parse(JSON.stringify(o??null));
+const pubOf=()=>clean({opts:db.opts,office:db.office,caution:db.caution,hc:db.hc||[],org:db.org||ORG,sched:db.sched,ycfg:db.ycfg});
+const privOf=()=>clean({contacts:db.contacts||[],players:db.players||[]});
+const shareUrl=t=>location.origin+location.pathname+'#t='+t.id;
+const onWeb=()=>typeof firebase!=='undefined'&&!!fdb;
+function shareLine(){return T.share&&ADMIN?`下のリンクから、この大会の内容を見られます（共通パスワードが必要です）。\n${shareUrl(T)}\n`:''}
+function setSync(m){$('#syncSt').textContent=m||''}
+function setAuthUI(){const b=$('#authBtn');if(!fdb||!(ADMIN||RO)){b.style.display='none';return}b.style.display='';b.textContent=ADMIN?'事務局（ログアウト）':'閲覧中（ログアウト）';b.title=fauth.currentUser?fauth.currentUser.email||'':''}
+function syncSoon(){if(!fdb||!ADMIN)return;clearTimeout(syncT);setSync('保存中…');syncT=setTimeout(pushAll,700)}
+async function pushAll(){if(!fdb||!ADMIN)return;try{const b=fdb.batch();let n=0;
+  const put=(key,ref,val)=>{const st=stable(val);if(SYNCED[key]!==st){b.set(ref,val);SYNCED[key]=st;n++}};
+  put('pub',fdb.doc('config/public'),pubOf());put('priv',fdb.doc('config/private'),privOf());
+  Object.values(db.list).forEach(t=>put('t:'+t.id,fdb.doc('tournaments/'+t.id),clean(t)));
+  Object.keys(SYNCED).filter(k=>k.startsWith('t:')&&!db.list[k.slice(2)]).forEach(k=>{b.delete(fdb.doc('tournaments/'+k.slice(2)));delete SYNCED[k];n++});
+  if(n)await b.commit();setSync('共有に保存しました')}catch(e){console.error(e);SYNCED={};setSync('保存できませんでした（通信を確認してください）')}}
+const busy=()=>{const a=document.activeElement;return !!PK||!!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&!a.disabled)};
+function rerender(){pendingRender=false;if(!db.list[db.cur])db.cur=Object.keys(db.list)[0];T=db.list[db.cur];if(!T)return;const on=(document.querySelector('.panel.on')||{id:'p-entry'}).id.slice(2);
+  syncDerived();renderList();renderInfo();renderOps();renderShare();renderYcfg();if(on==='entry')renderEntry();if(on==='master')renderMaster();if(on==='yoko')renderYoko();if(on==='cal')renderCal()}
+function applyRemote(){if(!RO)try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}if(busy())pendingRender=true;else rerender()}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender&&!busy())rerender()},60));
+function rekey(){Object.keys(db.list).forEach(id=>{if(id.length>=20)return;const t=db.list[id];const nid=uid();t.id=nid;db.list[nid]=t;delete db.list[id];if(db.cur===id)db.cur=nid})}
+function listen(withPriv){unsub.forEach(u=>u());unsub=[];
+  const cfg=(path,key)=>fdb.doc(path).onSnapshot(d=>{if(!d.exists)return;const v=d.data(),st=stable(v);if(st===SYNCED[key])return;SYNCED[key]=st;Object.assign(db,v);applyRemote()},e=>console.error(e));
+  unsub.push(cfg('config/public','pub'));if(withPriv)unsub.push(cfg('config/private','priv'));
+  unsub.push(fdb.collection('tournaments').onSnapshot(qs=>{let ch=false;qs.docChanges().forEach(c=>{const id=c.doc.id,k='t:'+id;
+    if(c.type==='removed'){delete SYNCED[k];if(db.list[id]){delete db.list[id];ch=true}return}
+    const v=c.doc.data(),st=stable(v);if(SYNCED[k]===st)return;SYNCED[k]=st;db.list[id]=v;ch=true});if(ch)applyRemote()},e=>console.error(e)))}
+function pickShared(){if(SHARE&&db.list[SHARE])db.cur=SHARE;else if(!db.list[db.cur]){const today=new Date().toISOString().slice(0,10);const L=Object.values(db.list).sort((a,b)=>(a.info.date||'').localeCompare(b.info.date||''));db.cur=(L.find(t=>(t.info.date||'')>=today)||L[L.length-1]||{}).id}}
+async function startAdmin(){setSync('読み込み中…');hideGate();
+  try{const pub=await fdb.doc('config/public').get();const priv=await fdb.doc('config/private').get();const ts=await fdb.collection('tournaments').get();
+    if(pub.exists){Object.assign(db,pub.data());SYNCED.pub=stable(pub.data())}
+    if(priv.exists){Object.assign(db,priv.data());SYNCED.priv=stable(priv.data())}
+    ts.forEach(d=>{db.list[d.id]=d.data();SYNCED['t:'+d.id]=stable(d.data())});
+    rekey();ADMIN=true;RO=false;document.body.classList.remove('ro');setAuthUI();listen(true);await pushAll();pickShared();rerender();toast(pub.exists?'共有のデータを読み込みました':'この端末のデータを共有に移しました')}
+  catch(e){console.error(e);ADMIN=false;setSync('');try{await fauth.signOut()}catch(_){}showGate('このGoogleアカウントには書き込みの権限がありません')}}
+async function startViewer(){setSync('読み込み中…');hideGate();RO=true;ADMIN=false;document.body.classList.add('ro');
+  try{const pub=await fdb.doc('config/public').get();const ts=await fdb.collection('tournaments').get();
+    db={cur:null,list:{},org:ORG,opts:db.opts,office:db.office,caution:db.caution,hc:db.hc,sched:db.sched,ycfg:db.ycfg,contacts:[],players:[]};
+    if(pub.exists){Object.assign(db,pub.data());SYNCED.pub=stable(pub.data())}
+    ts.forEach(d=>{db.list[d.id]=d.data();SYNCED['t:'+d.id]=stable(d.data())});
+    if(!Object.keys(db.list).length){setSync('まだ大会がありません');setAuthUI();return}
+    pickShared();setAuthUI();listen(false);rerender();tab(lastTab==='master'?HOME_TAB:lastTab);setSync('閲覧のみ（書き込みは事務局だけ）')}
+  catch(e){console.error(e);RO=false;document.body.classList.remove('ro');try{await fauth.signOut()}catch(_){}showGate('読み込めませんでした。パスワードか通信を確認してください')}}
+function showGate(msg){$('#gate').hidden=false;$('#gMsg').textContent=msg||'';setTimeout(()=>$('#gPw').focus(),50)}
+function hideGate(){$('#gate').hidden=true}
+$('#gGo').onclick=async()=>{const pw=$('#gPw').value;if(!pw){$('#gMsg').textContent='パスワードを入れてください';return}$('#gMsg').textContent='確認中…';
+  try{await fauth.signInWithEmailAndPassword(VIEWER,pw);$('#gPw').value=''}catch(e){$('#gMsg').textContent='パスワードが違います'}};
+$('#gPw').onkeydown=e=>{if(e.key==='Enter')$('#gGo').click()};
+$('#gAdmin').onclick=async()=>{try{await fauth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(err){if(err&&err.code!=='auth/popup-closed-by-user')$('#gMsg').textContent='ログインできませんでした'}};
+$('#gLocal').onclick=()=>{hideGate();setSync('この端末だけに保存しています（共有されません）')};
+$('#authBtn').onclick=async e=>{if(!e.target.dataset.arm){e.target.dataset.arm=1;e.target.textContent='ログアウトする？もう一度押す';setTimeout(()=>{delete e.target.dataset.arm;setAuthUI()},3000);return}
+  delete e.target.dataset.arm;unsub.forEach(u=>u());unsub=[];await fauth.signOut()};
+$('#shareBtn').onclick=()=>{if(!ADMIN){toast('事務局としてログインすると使えます');return}T.share=true;save();renderShare();toast('閲覧用リンクを作りました。メールの本文にも入ります')};
+$('#shareCopy').onclick=async()=>{try{await navigator.clipboard.writeText(shareUrl(T));toast('リンクをコピーしました')}catch(e){$('#shareUrl').select()}};
+function renderShare(){const on=!!(T.share&&ADMIN);$('#shareUrl').hidden=!on;$('#shareCopy').hidden=!on;$('#shareBtn').hidden=on;if(on)$('#shareUrl').value=shareUrl(T);$('#shareRow').style.display=ADMIN?'':'none';const vp=$('#vpCard');if(vp)vp.style.display=ADMIN?'':'none'}
+/* 閲覧のみの画面：入力欄とボタンを使えなくする（タブ・大会の切替・保存系は残す） */
+const RO_OK=new Set(['yPdf','yPng','yYearBtn','cYoko','cPoster','cPosterPng','ePdf','ePng','eXlsx','o-png','o-cau','o-xlsx','m-pdf','authBtn','tList','pkDone','ovSave','ovClose']);
+function applyRO(){if(!RO)return;document.querySelectorAll('main input,main textarea,main select,main button,#tourn button').forEach(el=>{if(!RO_OK.has(el.id)&&!el.closest('#tabs')&&!el.closest('#cYears,#cSrc')&&!el.dataset.open&&!el.disabled)el.disabled=true})}
+new MutationObserver(()=>{if(RO)applyRO()}).observe(document.querySelector('main'),{childList:true,subtree:true});
+/* 共通パスワードの設定（事務局だけ） */
+$('#vpSet').onclick=async()=>{const nw=$('#vpNew').value,cur=$('#vpCur').value;if(nw.length<6){toast('パスワードは6文字以上にしてください');return}
+  let app2;try{app2=firebase.apps.find(a=>a.name==='viewer')||firebase.initializeApp(FB_CONFIG,'viewer');const a2=app2.auth();
+    try{await a2.createUserWithEmailAndPassword(VIEWER,nw);toast('共通パスワードを設定しました')}
+    catch(e){if(e.code!=='auth/email-already-in-use')throw e;if(!cur){toast('前のパスワードも入れてください');$('#vpCurW').hidden=false;return}
+      const c=await a2.signInWithEmailAndPassword(VIEWER,cur);await c.user.updatePassword(nw);toast('共通パスワードを変更しました')}
+    await a2.signOut();$('#vpNew').value=$('#vpCur').value=''}catch(e){console.error(e);toast(e.code==='auth/wrong-password'||e.code==='auth/invalid-credential'||e.code==='auth/invalid-login-credentials'?'前のパスワードが違います':e.code==='auth/operation-not-allowed'?'Firebaseで「メール/パスワード」のログインを有効にしてください':'設定できませんでした')}};
+if(typeof firebase!=='undefined'){try{firebase.initializeApp(FB_CONFIG);fauth=firebase.auth();fdb=firebase.firestore();
+  fauth.onAuthStateChanged(u=>{if(!u){ADMIN=false;if(RO){RO=false;document.body.classList.remove('ro');location.reload();return}setAuthUI();showGate();return}
+    if(u.email===VIEWER)startViewer();else if(!u.isAnonymous)startAdmin();else fauth.signOut()})}catch(e){console.error(e);fdb=null}}
+if(!fdb){$('#shareRow').style.display='none';const vp=$('#vpCard');if(vp)vp.style.display='none'}
+function renderAll(){syncDerived();renderList();renderInfo();renderOps();renderShare();renderYcfg();if($('#p-entry').classList.contains('on'))renderEntry();if($('#p-yoko').classList.contains('on'))renderYoko();if($('#p-cal').classList.contains('on'))renderCal();applyRO()}
+renderAll();save();tab(HOME_TAB);
+}
+</script>
+</body>
+</html>
