@@ -1009,8 +1009,8 @@ function schCard(e,fin){const i=SCH().indexOf(e),op=schOpen.has(e),f=!fin&&isFin
     if(!fin){h+=schField('回',`<input data-k="k" inputmode="numeric" value="${esc(e.k||'')}" style="max-width:6em">`)+schField('大会',`<input data-k="n" list="schNames" value="${esc(e.n)}">`)}
     h+=schField('会場',schChips('v',e.v,venOpts(),1))+schField('服装',schChips('c',e.c||(fin?'B':'D'),['D','C','B','A']));
     if(fin)h+=schField('シード',`<input data-k="s" value="${esc(e.s||'')}" placeholder="未定">`);
-    else{h+=schField('区分',schChips('o',e.o,['OP','アマ']))+schField(esc(e.wl||'前年優勝'),`<input data-k="w" value="${esc(e.w||'')}" placeholder="（空欄）">`)+schField('決勝',`<div class="sch" data-fin><button data-fy aria-pressed="${!!finOf(e)}">あり</button><button data-fn aria-pressed="${!finOf(e)}">${schDelArm==='fin'+i?'消す？もう一度':'なし'}</button></div>`)}
-    h+=`<div class="sb3">${!fin?'<button data-yoko>要項へ</button><button data-copy>コピー</button>':'<button data-yoko>要項へ</button><span></span>'}<button data-del class="danger">${schDelArm===i?'もう一度押すと削除':'削除'}</button></div></div>`}
+    else{h+=schField('区分',schChips('o',e.o,['OP','アマ']))+schField(esc(e.wl||'前年優勝'),`<input data-k="w" value="${esc(e.w||'')}" placeholder="（空欄）">`)+schField('決勝',`<div class="sch" data-fin><button data-fy aria-pressed="${!!finOf(e)}">あり</button><button data-fn aria-pressed="${!finOf(e)}">なし</button></div>`)}
+    h+=`<div class="sb3">${!fin?'<button data-yoko>要項へ</button><button data-copy>コピー</button>':'<button data-yoko>要項へ</button><span></span>'}<button data-del class="danger">削除</button></div></div>`}
   return h+'</div>'}
 function renderSchEd(){const el=$('#schCards');if(!el)return;const L=SCH().filter(e=>yearOf(e.d)===calY);const used=new Set();let h='',mo=0;
   L.forEach(e=>{if(used.has(e))return;const fin=isFinal(e.n)?null:finOf(e);const m=+e.d.slice(5,7);if(m!==mo){mo=m;h+=`<div class="scm">${m}月</div>`}
@@ -1026,10 +1026,10 @@ $('#schCards').addEventListener('click',ev=>{const c=ev.target.closest('[data-i]
   if(t.closest('[data-tog]')){schOpen.has(e)?schOpen.delete(e):schOpen.add(e);schDelArm=null;renderSchEd();return}
   const ch=t.closest('.sch[data-k] button');if(ch){const k=ch.closest('.sch').dataset.k;let v=ch.dataset.v;if(ch.hasAttribute('data-other')){v=(prompt('会場名')||'').trim();if(!v)return;optPick('venues',v)}e[k]=v;save();renderCal();return}
   if(t.closest('[data-fy]')){if(!finOf(e)){const f={d:addDays(e.d,7),k:e.k||'',n:nk(e.n)+' 決勝',v:'',c:'B'};if(e.s)f.s=e.s;SCH().push(f);schSort();schOpen.add(f);save();renderCal()}return}
-  if(t.closest('[data-fn]')){const f=finOf(e);if(!f)return;if(schDelArm!=='fin'+i){schDelArm='fin'+i;renderSchEd();return}schDelArm=null;SCH().splice(SCH().indexOf(f),1);save();renderCal();return}
+  if(t.closest('[data-fn]')){const f=finOf(e);if(!f)return;if(!confirm(`${mdRange(f.d)}（${wdOf(f.d)}）の決勝を削除しますか？`))return;SCH().splice(SCH().indexOf(f),1);save();renderCal();toast('決勝を削除しました');return}
   if(t.closest('[data-yoko]')){openSched(e);return}
   if(t.closest('[data-copy]')){const n={...e,d:addDays(e.d,7)};delete n.w;delete n.wl;delete n.s;SCH().push(n);schSort();schOpen.add(n);save();renderCal();toast('1週間後にコピーしました。日付を直してください');return}
-  if(t.closest('[data-del]')){if(schDelArm!==i){schDelArm=i;renderSchEd();return}schDelArm=null;const f=isFinal(e.n)?null:finOf(e);SCH().splice(SCH().indexOf(e),1);if(f)SCH().splice(SCH().indexOf(f),1);save();renderCal();toast('削除しました')}});
+  if(t.closest('[data-del]')){const f=isFinal(e.n)?null:finOf(e);if(!confirm(`${mdRange(e.d)}（${wdOf(e.d)}）　${isFinal(e.n)?baseName(e.n)+' の決勝':(e.k?'第'+e.k+'回 ':'')+(e.n||'（名前なし）')}\nを削除しますか？${f?'\n（決勝の日も一緒に消えます）':''}`))return;SCH().splice(SCH().indexOf(e),1);if(f)SCH().splice(SCH().indexOf(f),1);save();renderCal();toast('削除しました')}});
 $('#schAdd').onclick=()=>{const n={d:`${calY}-01-01`,k:'',n:'',v:'',c:'D',o:'OP'};SCH().push(n);schSort();schOpen.add(n);save();renderCal();setTimeout(()=>{const el=document.querySelector('.sc.open [data-k=n]');if(el){el.scrollIntoView({block:'center'});el.focus()}},60)};
 /* 次の年：同じ月の同じ「第○日曜」に移し、回を＋1。シード・優勝者は空にする */
 $('#schNext').onclick=()=>{const y=+$('#schNext').dataset.src,ny=y+1;if(SCH().some(e=>yearOf(e.d)===ny)){toast(`${ny}年の予定はもうあります`);return}
