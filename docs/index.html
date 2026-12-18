@@ -191,9 +191,11 @@ pre.rules{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:1
 .lst{display:grid;gap:6px}
 .lst div{display:flex;gap:6px}
 .lst button{padding:0 12px}
-.st{display:grid;grid-template-columns:minmax(6em,1fr) minmax(8em,1fr) minmax(10em,2fr) auto;gap:6px;align-items:center;margin-bottom:6px}
-.st.h{font-size:12px;color:var(--mut);margin-bottom:2px}
-@media(max-width:640px){.st{grid-template-columns:1fr auto;border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px}.st [data-k=name]{grid-column:1/3;font-weight:700}.st .sa{grid-column:1/3;order:4}.st.h{display:none}}
+.stg{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px}
+.stc{border:1px solid var(--line);border-radius:12px;padding:8px;display:grid;gap:4px;align-content:start;position:relative}
+.stc b{font-size:15px;padding-right:26px;line-height:1.3}.stc a.tel{font-weight:700;color:var(--felt);text-decoration:none;font-size:13.5px;white-space:nowrap}.stc small{color:var(--mut);font-size:11px;line-height:1.4}
+.stc .ed{position:absolute;top:4px;right:4px;min-height:28px;width:28px;padding:0;font-size:14px}
+.stc.on{grid-column:1/-1}.stc.on input{min-height:40px}.stc .r{display:flex;gap:6px;margin-top:4px}.stc .r button{flex:1;min-height:40px}
 table.ros{border-collapse:collapse;width:100%}
 .ros td,.ros th{padding:4px;border-bottom:1px solid var(--line);text-align:left}
 .ros th{font-size:13px;color:var(--mut)}
@@ -252,7 +254,7 @@ table.et{border-collapse:collapse;width:100%;font-size:15px}
 .src-chubu{border-left-color:var(--felt)!important}.src-zc{border-left-color:#c8331f!important}.src-zp{border-left-color:#2b6cb0!important}.src-zs{border-left-color:#6b46c1!important}.src-tokai{border-left-color:#2c7a7b!important}.src-shiz{border-left-color:#d69e2e!important}.src-rel{border-left-color:#8a968f!important}
 #cSrc button{border-left-width:6px}
 @media(max-width:600px){.cr{grid-template-columns:4.4em minmax(0,1fr) auto}.cr .cv2{display:none}}
-body.ro #yReset,body.ro #yMailCard,body.ro #yAdd,body.ro #ycfg,body.ro #stAdd,body.ro #stEd [data-x],body.ro .yit [data-ok],body.ro .yit [data-up],body.ro .yit [data-dn],body.ro .yit [data-x]{display:none!important}
+body.ro #yReset,body.ro #yMailCard,body.ro #yAdd,body.ro #ycfg,body.ro #stAdd,body.ro #stEd .ed,body.ro .yit [data-ok],body.ro .yit [data-up],body.ro .yit [data-dn],body.ro .yit [data-x]{display:none!important}
 </style>
 <section class="panel" id="p-cal">
   <div class="card"><div class="row"><h2 style="flex:1;margin:0">スケジュール作成</h2><div class="chips" id="cYears"></div></div>
@@ -351,7 +353,7 @@ body.ro #yReset,body.ro #yMailCard,body.ro #yAdd,body.ro #ycfg,body.ro #stAdd,bo
     <p class="note">2回目以降に変えるときは、前のパスワードも入れてください。</p></div>
   <div class="card" id="hcCard"><h2>ハンディ表（試合点）</h2><p class="note" style="margin:0 0 10px">「エントリー・組分け」の試合点で選べます。大会名に表の名前が入っている大会では、最初からこの表が使われます。</p><div id="hcEd"></div><button id="hcNew" style="margin-top:10px">＋ ハンディ表を追加</button></div>
   <div class="card" id="stCard"><h2>加盟店（協会加盟のお店）</h2>
-    <p class="note" style="margin:0 0 10px">お店の電話番号・住所の控えです。書き換えるとすぐ保存されます。</p>
+    <p class="note" style="margin:0 0 10px">50音順に並びます。電話番号を押すと電話がかかります。✎で直せます。</p>
     <div id="stEd"></div><button id="stAdd" style="margin-top:10px">＋ お店を追加</button></div>
   <div class="card" id="ctCard"><h2>メール名簿</h2>
     <p class="note" style="margin:0 0 10px">担当者を入れておくと、宛先が1件のときのメールが「ビリヤードJIN　○○様」で始まります（空なら「○○　御中」）。</p>
@@ -1106,12 +1108,18 @@ const RO_OK=new Set(['yPdf','yPng','yYearBtn','cYoko','cPoster','cPosterPng','eP
 function applyRO(){if(!RO)return;document.querySelectorAll('main input,main textarea,main select,main button,#tourn button').forEach(el=>{if(!RO_OK.has(el.id)&&!el.closest('#tabs')&&!el.closest('#cYears,#cSrc')&&!el.dataset.open&&!el.disabled)el.disabled=true})}
 new MutationObserver(()=>{if(RO)applyRO()}).observe(document.querySelector('main'),{childList:true,subtree:true});
 /* 加盟店（協会加盟のお店）の電話・住所 */
-const STORES0=[{name:'いぐち',tel:'052-801-5668',addr:'名古屋市天白区池場2-904'},{name:'Dr.CAROM',tel:'052-909-6911',addr:'名古屋市北区丸新町434'},{name:'JIN',tel:'052-796-2621',addr:'名古屋市守山区川宮町6（FAX 052-796-2622）'},{name:'桜',tel:'052-853-1792',addr:'名古屋市昭和区塩付通6-76'},{name:'RUSH',tel:'052-398-0908',addr:'名古屋市港区入場1-1904'},{name:'まき',tel:'0532-31-8714',addr:'愛知県豊橋市前芝町字東塩36-1'},{name:'コメット',tel:'058-234-8784',addr:'岐阜県岐阜市折立乙井812'},{name:'TAMA',tel:'0584-27-5143',addr:'岐阜県安八郡神戸町丈六道328'},{name:'玉撞亭',tel:'0593-69-3927',addr:'三重県鈴鹿市安塚町1511'},{name:'REST',tel:'059-329-7772',addr:'三重県四日市市西阿倉川1429-2 2階'},{name:'K.G',tel:'059-347-2333',addr:'三重県四日市市河原田町1490-2'},{name:'中部支部事務局（春岡クラブⅡ内）',tel:'052-802-4533',addr:'〒468-0058 名古屋市天白区植田西3-1205（TEL・FAX）'}];
-if(!Array.isArray(db.stores)||(db.storesV||1)<2){db.stores=JSON.parse(JSON.stringify(STORES0));db.storesV=2}
-function renderStores(){const el=$('#stEd');if(!el)return;el.innerHTML='<div class="st h"><span>店名</span><span>電話番号</span><span>住所</span><span></span></div>'+db.stores.map((x,i)=>`<div class="st" data-i="${i}"><input data-k="name" value="${esc(x.name||'')}" aria-label="店名"><input data-k="tel" type="tel" value="${esc(x.tel||'')}" aria-label="電話番号"><input class="sa" data-k="addr" value="${esc(x.addr||'')}" aria-label="住所"><span class="row" style="gap:4px;flex-wrap:nowrap">${x.tel?`<a href="tel:${esc(x.tel.replace(/[^0-9+]/g,''))}"><button tabindex="-1" aria-label="電話する">📞</button></a>`:''}<button data-x aria-label="消す">×</button></span></div>`).join('')}
-$('#stEd').addEventListener('change',e=>{const r=e.target.closest('[data-i]');if(!r||!e.target.dataset.k)return;db.stores[+r.dataset.i][e.target.dataset.k]=e.target.value.trim();save();renderStores()});
-$('#stEd').addEventListener('click',e=>{if(!e.target.closest('[data-x]'))return;const i=+e.target.closest('[data-i]').dataset.i;if(!confirm(`${db.stores[i].name||'このお店'} を消しますか？`))return;db.stores.splice(i,1);save();renderStores()});
-$('#stAdd').onclick=()=>{db.stores.push({name:'',tel:'',addr:''});save();renderStores();const l=$('#stEd').querySelectorAll('[data-k=name]');l[l.length-1].focus()};
+const STORES0=[{name:'いぐち',kana:'いぐち',tel:'052-801-5668',addr:'名古屋市天白区池場2-904'},{name:'Dr.CAROM',kana:'どくたーきゃろむ',tel:'052-909-6911',addr:'名古屋市北区丸新町434'},{name:'JIN',kana:'じん',tel:'052-796-2621',addr:'名古屋市守山区川宮町6（FAX 052-796-2622）'},{name:'桜',kana:'さくら',tel:'052-853-1792',addr:'名古屋市昭和区塩付通6-76'},{name:'RUSH',kana:'らっしゅ',tel:'052-398-0908',addr:'名古屋市港区入場1-1904'},{name:'まき',kana:'まき',tel:'0532-31-8714',addr:'愛知県豊橋市前芝町字東塩36-1'},{name:'コメット',kana:'こめっと',tel:'058-234-8784',addr:'岐阜県岐阜市折立乙井812'},{name:'TAMA',kana:'たま',tel:'0584-27-5143',addr:'岐阜県安八郡神戸町丈六道328'},{name:'玉撞亭',kana:'たまつきてい',tel:'0593-69-3927',addr:'三重県鈴鹿市安塚町1511'},{name:'REST',kana:'れすと',tel:'059-329-7772',addr:'三重県四日市市西阿倉川1429-2 2階'},{name:'K.G',kana:'けーじー',tel:'059-347-2333',addr:'三重県四日市市河原田町1490-2'},{name:'中部支部事務局（春岡クラブⅡ内）',kana:'ん',tel:'052-802-4533',addr:'〒468-0058 名古屋市天白区植田西3-1205（TEL・FAX）'}];
+if(!Array.isArray(db.stores)||(db.storesV||1)<3){db.stores=JSON.parse(JSON.stringify(STORES0));db.storesV=3}
+let stEdit=null;
+const stSorted=()=>db.stores.map((x,i)=>({x,i})).sort((a,b)=>{const ka=/事務局/.test(a.x.name)?'ん':(a.x.kana||a.x.name||''),kb=/事務局/.test(b.x.name)?'ん':(b.x.kana||b.x.name||'');return ka.localeCompare(kb,'ja')});
+function renderStores(){const el=$('#stEd');if(!el)return;el.innerHTML='<div class="stg">'+stSorted().map(({x,i})=>stEdit===x?`<div class="stc on" data-i="${i}"><label class="note" style="margin:0">店名<input data-k="name" value="${esc(x.name||'')}"></label><label class="note" style="margin:0">よみ（ひらがな・並び順に使います）<input data-k="kana" value="${esc(x.kana||'')}"></label><label class="note" style="margin:0">電話番号<input data-k="tel" type="tel" value="${esc(x.tel||'')}"></label><label class="note" style="margin:0">住所<input data-k="addr" value="${esc(x.addr||'')}"></label><div class="r"><button class="pri" data-done>完了</button><button data-x class="danger">削除</button></div></div>`
+  :`<div class="stc" data-i="${i}"><b>${esc(x.name||'（名前なし）')}</b>${x.tel?`<a class="tel" href="tel:${esc(x.tel.replace(/[^0-9+]/g,''))}">📞 ${esc(x.tel)}</a>`:''}<small>${esc(x.addr||'')}</small><button class="ed" data-ed aria-label="${esc(x.name)}を直す">✎</button></div>`).join('')+'</div>';applyRO()}
+$('#stEd').addEventListener('change',e=>{const r=e.target.closest('[data-i]');if(!r||!e.target.dataset.k)return;db.stores[+r.dataset.i][e.target.dataset.k]=e.target.value.trim();save()});
+$('#stEd').addEventListener('click',e=>{const r=e.target.closest('[data-i]');if(!r)return;const x=db.stores[+r.dataset.i];
+  if(e.target.closest('[data-ed]')){stEdit=x;renderStores();return}
+  if(e.target.closest('[data-done]')){stEdit=null;renderStores();return}
+  if(e.target.closest('[data-x]')){if(!confirm(`${x.name||'このお店'} を消しますか？`))return;db.stores.splice(db.stores.indexOf(x),1);stEdit=null;save();renderStores()}});
+$('#stAdd').onclick=()=>{const x={name:'',kana:'',tel:'',addr:''};db.stores.push(x);stEdit=x;save();renderStores();const el=$('#stEd .stc.on [data-k=name]');if(el){el.scrollIntoView({block:'center'});el.focus()}};
 /* 共通パスワードの設定（事務局だけ） */
 $('#vpSet').onclick=async()=>{const nw=$('#vpNew').value,cur=$('#vpCur').value;if(nw.length<6){toast('パスワードは6文字以上にしてください');return}
   let app2;try{app2=firebase.apps.find(a=>a.name==='viewer')||firebase.initializeApp(FB_CONFIG,'viewer');const a2=app2.auth();
