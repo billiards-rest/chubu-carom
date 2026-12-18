@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>運営依頼書</title>
-<meta name="claude:search" content="ビリヤード大会の運営依頼書・精算書を選択式で作るツール。運営担当や種目、会費・会場費の単価をボタンで選び、終了時刻から運営費を自動計算して差引残金を出す。賞典内訳と連絡事項も入れて、PDF・Excel・画像で保存し、メールで送る文面も作れる。各店からのエントリーを集計して予選の組分け表を作り、全店に一斉送信もできる。">
+<title>中部支部キャロム</title>
+<meta name="claude:search" content="日本ビリヤード協会中部支部のキャロム大会をまとめて扱うツール。中部支部・全日本・東海ポケット・静岡の年間スケジュールを一覧にし、スケジュール表（ポスター）をPDFにできる。各大会の大会開催要項を予定表と全日本の日程から自動で作り、1大会ずつでも1年分まとめてでもPDFにして加盟店にメールで送れる。ビリヤード大会の運営依頼書・精算書を選択式で作るツール。運営担当や種目、会費・会場費の単価をボタンで選び、終了時刻から運営費を自動計算して差引残金を出す。賞典内訳と連絡事項も入れて、PDF・Excel・画像で保存し、メールで送る文面も作れる。各店からのエントリーを集計して予選の組分け表を作り、全店に一斉送信もできる。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
@@ -44,7 +44,7 @@ nav .sp{flex:1 0 8px}
 </style>
 <header>
   <div class="top">
-    <div class="brand"><b>運営依頼書</b><span id="orgLine">日本ビリヤード協会　中部支部</span></div>
+    <div class="brand"><b>中部支部キャロム</b><span id="orgLine">日本ビリヤード協会　中部支部</span></div>
     <div class="tsel">
       <select id="tList" aria-label="大会を選ぶ"></select>
       <button id="authBtn" style="display:none"></button><span id="syncSt" class="note" style="margin:0;color:#d9eee3"></span>
@@ -53,7 +53,9 @@ nav .sp{flex:1 0 8px}
     </div>
   </div>
   <nav id="tabs">
-    <button data-t="entry" aria-selected="true">大会エントリー・組分け</button>
+    <button data-t="cal">年間スケジュール</button>
+    <button data-t="yoko" aria-selected="true">大会要項</button>
+    <button data-t="entry">エントリー・組分け</button>
     <button data-t="ops">運営依頼書・精算</button>
     <span class="sp"></span>
     <button data-t="master">選択肢・事務局</button>
@@ -119,7 +121,7 @@ pre.rules{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:1
         <div class="f"><b>参加人数</b><div class="row"><input id="f-n" inputmode="numeric" style="width:6em;text-align:right">名<span class="note" style="margin:0">会費の「参加人数」ボタンで使います（空なら大会エントリーの人数）</span></div></div>
         </div><div class="row" style="margin-top:8px"><span style="flex:1"></span><button id="tDel">この大会を削除</button></div>
       </div>
-      <section class="panel on" id="p-ops">
+      <section class="panel" id="p-ops">
   <div class="opsw">
     <div>
       <div class="tot"><div><small>収入合計</small><b id="o-in">¥0</b></div><div><small>支出合計</small><b id="o-out">¥0</b></div><div class="z"><small>差引残金</small><b id="o-rest">¥0</b></div></div>
@@ -202,6 +204,73 @@ table.et{border-collapse:collapse;width:100%;font-size:15px}
 .gh b{font-size:17px;flex:1}
 .gh .fld{max-width:220px}
 </style>
+<style>
+#y-final[hidden],#yChk[hidden]{display:none!important}
+.yit{border-top:1px solid var(--line);padding:10px 0}
+.yit .row button{min-height:38px;padding:0 10px}
+.yit .yk{width:11em;font-weight:700}
+.yit textarea{margin-top:6px;resize:vertical}
+.yit textarea[data-auto]{background:var(--sel)}
+.yit.need{background:light-dark(#fff6d6,#3a3010);border-radius:10px;padding:10px;margin:4px -10px}
+.ytag{font-size:12px;color:var(--felt);border:1px solid var(--felt);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.ylink{min-height:36px;margin-top:6px;font-weight:400}
+#cYears button,#cSrc button{min-height:40px}
+#cSrc button[aria-pressed=false]{opacity:.55;text-decoration:line-through}
+.cm{margin:18px 0 6px;color:var(--ink);font-size:17px}.cm:first-child{margin-top:0}
+.cr{display:grid;grid-template-columns:5.2em minmax(0,1fr) 7em auto;gap:10px;align-items:center;padding:8px 0 8px 10px;border-top:1px solid var(--line);border-left:5px solid var(--line)}
+.cr .cd small{font-weight:400;color:var(--mut);font-size:12px}
+.cr .cn{display:grid}.cr .cn small{color:var(--mut);font-size:13px}
+.cr .cv2{font-size:14px;color:var(--mut)}
+.cr button{min-height:40px;padding:0 12px}
+.cr.past{opacity:.55}
+.ctag{font-size:12px;color:var(--mut);white-space:nowrap}
+.src-chubu{border-left-color:var(--felt)!important}.src-zc{border-left-color:#c8331f!important}.src-zp{border-left-color:#2b6cb0!important}.src-zs{border-left-color:#6b46c1!important}.src-tokai{border-left-color:#2c7a7b!important}.src-shiz{border-left-color:#d69e2e!important}.src-rel{border-left-color:#8a968f!important}
+#cSrc button{border-left-width:6px}
+@media(max-width:600px){.cr{grid-template-columns:4.4em minmax(0,1fr) auto}.cr .cv2{display:none}}
+body.ro #yReset,body.ro #yMailCard,body.ro #yAdd,body.ro #ycfg,body.ro #schEdBox,body.ro .yit [data-ok],body.ro .yit [data-up],body.ro .yit [data-dn],body.ro .yit [data-x]{display:none!important}
+</style>
+<section class="panel" id="p-cal">
+  <div class="card"><div class="row"><h2 style="flex:1;margin:0">年間スケジュール</h2><div class="chips" id="cYears"></div></div>
+    <div class="chips" id="cSrc" style="margin-top:12px"></div>
+    <div class="row" style="margin-top:14px"><button class="pri" id="cYoko"></button><button class="pri" id="cPoster"></button><button id="cPosterPng">ポスターを画像にする</button></div>
+    <p class="note">中部の大会の「要項・運営」を押すと、その大会の要項・エントリー・運営依頼書を作れます（アプリにまだなければ自動で作ります）。ポスターの右の欄には全日本キャロムの日程が入ります。</p></div>
+  <div class="card"><div id="cList"></div></div>
+  <details class="card" id="schEdBox"><summary style="font-weight:700;cursor:pointer">中部の予定表を直す・来年の予定表を作る（事務局）</summary>
+    <div class="scroll" id="schEd" style="margin-top:10px"></div>
+    <div class="row" style="margin-top:10px"><button id="schAdd">＋ 大会を追加</button><button class="pri" id="schNext"></button></div>
+    <p class="note">来年の予定表は、同じ月の同じ「第○日曜」に移して回を＋1します（シード・前年度優勝者は空になります）。決勝の行は大会名の最後に「 決勝」を付けます。</p>
+    <label style="display:block;margin-top:12px">ポスターの下に入れる文（1行ずつ）<textarea id="yc-foot" rows="2" style="margin-top:4px"></textarea></label></details>
+</section>
+<section class="panel on" id="p-yoko">
+  <div class="ew">
+    <div>
+      <div class="card"><div class="row"><h2 style="flex:1;margin:0">大会開催要項</h2><button id="yReset">雛形から作り直す</button></div>
+        <p class="note" id="ySrc" style="margin:4px 0 0"></p>
+        <div class="f"><b>表題</b><div><input id="y-pre" placeholder="上の行（あれば）例：第73回名古屋まつり協賛" aria-label="上の行"><div class="row" style="margin-top:8px"><span class="mut">第○回</span><input id="y-name" aria-label="大会名" style="flex:1"></div><input id="y-sub" placeholder="下の行（あれば）例：兼　代表決定戦" aria-label="下の行" style="margin-top:8px"><div class="ttl" id="y-ttl"></div></div></div>
+        <div class="f"><b>日程</b><div><label class="note" style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="y-two" style="width:22px;min-height:22px">予選と決勝の2日</label>
+          <div id="y-final" class="row" style="margin-top:8px"><span>決勝</span><input type="date" id="y-fd" style="max-width:200px"><div id="y-fv" style="min-width:180px"></div><button id="y-fdR">予定表に戻す</button><span class="note" id="y-fdN" style="margin:0"></span></div>
+          <div class="row" style="margin-top:8px"><span>集合・開始</span><input id="y-time" style="flex:1;min-width:200px" aria-label="集合・開始の時刻"></div></div></div>
+      </div>
+      <div class="card"><h2>項目</h2><p class="warn" id="yChk" hidden></p>
+        <p class="note" style="margin:0 0 8px">「自動」の項目は予定表・全日本の日程・共通の設定から入ります。書き換えると手書きになります。</p>
+        <div id="yItems"></div><div class="row" style="margin-top:10px"><button id="yAdd">＋ 項目を追加</button></div>
+        <label style="display:block;margin-top:14px">下の注意書き（1行ずつ）<textarea id="y-notes" rows="3" style="margin-top:4px"></textarea></label></div>
+      <details class="card" id="ycfg"><summary style="font-weight:700;cursor:pointer">全大会共通（申込場所・主催・時刻）</summary>
+        <label style="display:block;margin-top:10px">申込場所（1行ずつ）<textarea id="yc-apply" rows="3" style="margin-top:4px"></textarea></label>
+        <label style="display:block;margin-top:10px">主催<input id="yc-host" style="margin-top:4px"></label>
+        <label style="display:block;margin-top:10px">集合・開始<input id="yc-time" style="margin-top:4px"></label></details>
+    </div>
+    <div>
+      <div class="card" id="yMailCard"><div class="row"><h2 style="font-size:18px;flex:1;margin:0">加盟店に送る</h2></div>
+        <div class="ln" style="grid-template-columns:4em minmax(0,1fr)"><b>送り先</b><div><button class="fld" type="button" id="yTo"></button></div></div>
+        <label class="note" style="display:flex;gap:8px;align-items:center;margin:8px 0 0"><input type="checkbox" id="yBcc" style="width:22px;min-height:22px">送り先をBCCにする（お互いのアドレスを見せない）</label>
+        <div class="row" style="margin-top:12px"><button class="pri" id="yPdf2">① PDFを保存</button><span id="yLink"></span><button id="yCopy">文面をコピー</button></div>
+        <p class="note">②でメールアプリが開きます。①で保存したPDFを添付して送ってください。</p></div>
+      <div class="row" style="margin-bottom:12px"><button class="pri" id="yPdf">要項をPDFで保存</button><button id="yPng">画像にする</button><button id="yYearBtn"></button></div>
+      <div class="scroll"><div class="paper" id="yPrev"></div></div>
+    </div>
+  </div>
+</section>
 <section class="panel" id="p-entry">
   <div class="ew">
     <div>
@@ -376,7 +445,7 @@ $('#tNew').onclick=()=>{T=blank();db.list[T.id]=T;db.cur=T.id;save();renderAll()
 $('#tCopy').onclick=()=>{const o=T;const t=blank({...o.info,kai:(+o.info.kai||0)+1,date:''});if(o.ops){t.ops=JSON.parse(JSON.stringify(o.ops));t.ops.end='';t.ops.fees.forEach(f=>f.n='');t.ops.vn=''}T=t;db.list[t.id]=t;db.cur=t.id;save();renderAll();toast(`第${t.info.kai}回を作りました（人数と終了時刻は空です）`)};
 let delArm=0;$('#tDel').onclick=e=>{if(!delArm){delArm=1;e.target.textContent='本当に削除する？もう一度押す';setTimeout(()=>{delArm=0;e.target.textContent='この大会を削除'},3000);return}
   delete db.list[T.id];T=Object.values(db.list)[0]||blank();db.list[T.id]=T;db.cur=T.id;save();delArm=0;e.target.textContent='この大会を削除';renderAll()};
-let lastTab='entry';function tab(n){if(n!=='master')lastTab=n;$('#tourn').style.display=n==='master'?'none':'';document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===n));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+n));n==='ops'?renderAll():n==='entry'?renderEntry():renderMaster();window.scrollTo(0,0)}
+let lastTab='yoko';function tab(n){if(n!=='master')lastTab=n;$('#tourn').style.display=n==='master'||n==='cal'?'none':'';document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===n));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+n));n==='ops'?renderAll():n==='entry'?renderEntry():n==='yoko'?renderYoko():n==='cal'?renderCal():renderMaster();window.scrollTo(0,0)}
 $('#tabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(b)tab(b.dataset.t)};
 function renderInfo(){syncDerived();const I=T.info;
   if(document.activeElement!==$('#f-series'))$('#f-series').value=I.series||'';
@@ -543,15 +612,16 @@ $('#pkIn').onkeydown=e=>{if(e.key==='Enter')$('#pkAdd').click()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&PK)closePicker()});
 
 /* 年間スケジュール（中部支部キャロム予定表）から大会を選ぶ。予定表 2026年・2027年（案）の写し：2026-12-09時点 */
-const SCHED=[{"d": "2026-01-11", "k": "64", "n": "中部スリークッション選手権大会", "v": "Dr.CAROM"}, {"d": "2026-01-18", "k": "64", "n": "中部スリークッション選手権大会 決勝", "v": "JIN"}, {"d": "2026-02-08", "k": "54", "n": "中部アマ四ッ球選手権大会", "v": "いぐち"}, {"d": "2026-02-15", "k": "54", "n": "中部アマ四ッ球選手権大会 決勝", "v": "Dr.CAROM"}, {"d": "2026-02-22", "k": "58", "n": "中部スリークッション短距離杯争奪戦", "v": "JIN"}, {"d": "2026-04-12", "k": "21", "n": "中部クラス別球王戦（スリークッション A級・B級）", "v": "REST"}, {"d": "2026-04-12", "k": "", "n": "中部クラス別球王戦（カードル A・B・C級）", "v": "いぐち"}, {"d": "2026-04-19", "k": "27", "n": "中部バンド選手権大会", "v": "Dr.CAROM"}, {"d": "2026-04-26", "k": "27", "n": "中部バンド選手権大会 決勝", "v": "いぐち"}, {"d": "2026-05-31", "k": "61", "n": "中部アマスリークッション選手権大会", "v": "Dr.CAROM"}, {"d": "2026-06-07", "k": "61", "n": "中部アマスリークッション選手権大会 決勝", "v": "JIN"}, {"d": "2026-06-14", "k": "24", "n": "中部スリークッションフェスティバル", "v": "コメット"}, {"d": "2026-06-21", "k": "54", "n": "中部カードル47/2選手権大会", "v": "Dr.CAROM"}, {"d": "2026-06-28", "k": "54", "n": "中部カードル47/2選手権大会 決勝", "v": "いぐち"}, {"d": "2026-07-12", "k": "5", "n": "中部スリークッション短距離オープン", "v": "JIN"}, {"d": "2026-07-26", "k": "54", "n": "中部アマカードル42/2選手権大会", "v": "いぐち"}, {"d": "2026-08-02", "k": "54", "n": "中部アマカードル42/2選手権大会 決勝", "v": "Dr.CAROM"}, {"d": "2026-08-23", "k": "20", "n": "中部バンドフェスティバル", "v": "いぐち"}, {"d": "2026-09-06", "k": "6", "n": "中部スリークッションエニエニ戦ペアマッチ", "v": "REST"}, {"d": "2026-09-13", "k": "57", "n": "全日本カードル47/2選手権大会", "v": "いぐち"}, {"d": "2026-09-20", "k": "12", "n": "中部アマバンド選手権大会", "v": "Dr.CAROM"}, {"d": "2026-09-27", "k": "12", "n": "中部アマバンド選手権大会 決勝", "v": "いぐち"}, {"d": "2026-10-25", "k": "68", "n": "名古屋まつりアマ競技大会（スリークッションの部）", "v": "JIN"}, {"d": "2026-11-22", "k": "4", "n": "スリークッションセントラルカップ", "v": "Dr.CAROM"}, {"d": "2026-11-29", "k": "", "n": "カードル42/2セントラルカップ", "v": "Dr.CAROM"}, {"d": "2026-12-06", "k": "14", "n": "全日本アマバンド選手権大会", "v": "いぐち"}, {"d": "2026-12-20", "k": "23", "n": "中部スリークッションクリスマスカップ", "v": "Dr.CAROM"}, {"d": "2027-01-10", "k": "65", "n": "中部スリークッション選手権大会", "v": "Dr.CAROM"}, {"d": "2027-01-17", "k": "65", "n": "中部スリークッション選手権大会 決勝", "v": "JIN"}, {"d": "2027-02-07", "k": "55", "n": "中部アマ四ッ球選手権大会", "v": "いぐち"}, {"d": "2027-02-14", "k": "55", "n": "中部アマ四ッ球選手権大会 決勝", "v": "Dr.CAROM"}, {"d": "2027-02-21", "k": "59", "n": "中部スリークッション短距離杯争奪戦", "v": "JIN"}, {"d": "2027-04-11", "k": "22", "n": "中部クラス別球王戦（スリークッション A級・B級）", "v": "REST"}, {"d": "2027-04-11", "k": "", "n": "中部クラス別球王戦（カードル A・B・C級）", "v": "いぐち"}, {"d": "2027-04-18", "k": "28", "n": "中部バンド選手権大会", "v": "Dr.CAROM"}, {"d": "2027-04-25", "k": "28", "n": "中部バンド選手権大会 決勝", "v": "いぐち"}, {"d": "2027-05-30", "k": "62", "n": "中部アマスリークッション選手権大会", "v": "Dr.CAROM"}, {"d": "2027-06-06", "k": "62", "n": "中部アマスリークッション選手権大会 決勝", "v": "JIN"}, {"d": "2027-06-13", "k": "25", "n": "中部スリークッションフェスティバル", "v": "コメット"}, {"d": "2027-06-20", "k": "55", "n": "中部カードル47/2選手権大会", "v": "Dr.CAROM"}, {"d": "2027-06-27", "k": "55", "n": "中部カードル47/2選手権大会 決勝", "v": "いぐち"}, {"d": "2027-07-11", "k": "6", "n": "中部スリークッション短距離オープン", "v": "JIN"}, {"d": "2027-07-25", "k": "55", "n": "中部アマカードル42/2選手権大会", "v": "いぐち"}, {"d": "2027-08-01", "k": "55", "n": "中部アマカードル42/2選手権大会 決勝", "v": "Dr.CAROM"}, {"d": "2027-08-22", "k": "21", "n": "中部バンドフェスティバル", "v": "いぐち"}, {"d": "2027-09-05", "k": "7", "n": "中部スリークッションエニエニ戦ペアマッチ", "v": "REST"}, {"d": "2027-09-12", "k": "58", "n": "全日本カードル47/2選手権大会", "v": "いぐち"}, {"d": "2027-09-26", "k": "13", "n": "中部アマバンド選手権大会", "v": "いぐち"}, {"d": "2027-10-03", "k": "13", "n": "中部アマバンド選手権大会 決勝", "v": "Dr.CAROM"}, {"d": "2027-10-24", "k": "69", "n": "名古屋まつりアマ競技大会（スリークッションの部）", "v": "JIN"}, {"d": "2027-11-21", "k": "5", "n": "スリークッションセントラルカップ", "v": "Dr.CAROM"}, {"d": "2027-11-28", "k": "", "n": "カードル42/2セントラルカップ", "v": "Dr.CAROM"}, {"d": "2027-12-05", "k": "15", "n": "全日本アマバンド選手権大会", "v": "いぐち"}, {"d": "2027-12-19", "k": "24", "n": "中部スリークッションクリスマスカップ", "v": "Dr.CAROM"}];
-const SCHED_AT='2026年12月9日';
+const SCHED0=[{"d": "2026-01-11", "k": "64", "n": "中部スリークッション選手権大会", "v": "Dr.CAROM"}, {"d": "2026-01-18", "k": "64", "n": "中部スリークッション選手権大会 決勝", "v": "JIN"}, {"d": "2026-02-08", "k": "54", "n": "中部アマ四ッ球選手権大会", "v": "いぐち"}, {"d": "2026-02-15", "k": "54", "n": "中部アマ四ッ球選手権大会 決勝", "v": "Dr.CAROM"}, {"d": "2026-02-22", "k": "58", "n": "中部スリークッション短距離杯争奪戦", "v": "JIN"}, {"d": "2026-04-12", "k": "21", "n": "中部クラス別球王戦（スリークッション A級・B級）", "v": "REST"}, {"d": "2026-04-12", "k": "", "n": "中部クラス別球王戦（カードル A・B・C級）", "v": "いぐち"}, {"d": "2026-04-19", "k": "27", "n": "中部バンド選手権大会", "v": "Dr.CAROM"}, {"d": "2026-04-26", "k": "27", "n": "中部バンド選手権大会 決勝", "v": "いぐち"}, {"d": "2026-05-31", "k": "61", "n": "中部アマスリークッション選手権大会", "v": "Dr.CAROM"}, {"d": "2026-06-07", "k": "61", "n": "中部アマスリークッション選手権大会 決勝", "v": "JIN"}, {"d": "2026-06-14", "k": "24", "n": "中部スリークッションフェスティバル", "v": "コメット"}, {"d": "2026-06-21", "k": "54", "n": "中部カードル47/2選手権大会", "v": "Dr.CAROM"}, {"d": "2026-06-28", "k": "54", "n": "中部カードル47/2選手権大会 決勝", "v": "いぐち"}, {"d": "2026-07-12", "k": "5", "n": "中部スリークッション短距離オープン", "v": "JIN"}, {"d": "2026-07-26", "k": "54", "n": "中部アマカードル42/2選手権大会", "v": "いぐち"}, {"d": "2026-08-02", "k": "54", "n": "中部アマカードル42/2選手権大会 決勝", "v": "Dr.CAROM"}, {"d": "2026-08-23", "k": "20", "n": "中部バンドフェスティバル", "v": "いぐち"}, {"d": "2026-09-06", "k": "6", "n": "中部スリークッションエニエニ戦ペアマッチ", "v": "REST"}, {"d": "2026-09-13", "k": "57", "n": "全日本カードル47/2選手権大会", "v": "いぐち"}, {"d": "2026-09-20", "k": "12", "n": "中部アマバンド選手権大会", "v": "Dr.CAROM"}, {"d": "2026-09-27", "k": "12", "n": "中部アマバンド選手権大会 決勝", "v": "いぐち"}, {"d": "2026-10-25", "k": "68", "n": "名古屋まつりアマ競技大会（スリークッションの部）", "v": "JIN"}, {"d": "2026-11-22", "k": "4", "n": "スリークッションセントラルカップ", "v": "Dr.CAROM"}, {"d": "2026-11-29", "k": "", "n": "カードル42/2セントラルカップ", "v": "Dr.CAROM"}, {"d": "2026-12-06", "k": "14", "n": "全日本アマバンド選手権大会", "v": "いぐち"}, {"d": "2026-12-20", "k": "23", "n": "中部スリークッションクリスマスカップ", "v": "Dr.CAROM"}, {"d": "2027-01-24", "k": "65", "n": "中部スリークッション選手権大会", "v": "JIN", "c": "D", "o": "OP", "s": "葉山祥吾"}, {"d": "2027-01-31", "k": "65", "n": "中部スリークッション選手権大会 決勝", "v": "Dr.CAROM", "s": "葉山祥吾", "c": "B"}, {"d": "2027-02-14", "k": "55", "n": "中部アマ四ッ球選手権大会", "v": "Dr.CAROM", "c": "D", "o": "アマ", "s": "岩佐泰樹"}, {"d": "2027-02-21", "k": "55", "n": "中部アマ四ッ球選手権大会 決勝", "v": "いぐち", "s": "岩佐泰樹", "c": "B"}, {"d": "2027-02-28", "k": "59", "n": "中部スリークッション短距離杯争奪戦", "v": "Dr.CAROM", "c": "D", "o": "OP", "wl": "前年度優勝者", "w": "中澤徹選手"}, {"d": "2027-03-14", "k": "25", "n": "中部スリークッションフェスティバル", "v": "コメット", "c": "D", "o": "OP", "wl": "前年度優勝者", "w": "多賀俊之選手"}, {"d": "2027-04-04", "k": "22", "n": "中部アマクラス別球王戦（カードル A・B・C級）", "v": "Dr.CAROM", "c": "D", "o": "アマ"}, {"d": "2027-04-11", "k": "22", "n": "中部アマクラス別球王戦（スリークッション A級・B級）", "v": "REST", "c": "D", "o": "アマ", "wl": "前年度優勝者", "w": "葉山祥吾選手"}, {"d": "2027-04-18", "k": "28", "n": "中部バンド選手権大会", "v": "いぐち", "c": "D", "o": "OP"}, {"d": "2027-04-25", "k": "28", "n": "中部バンド選手権大会 決勝", "v": "Dr.CAROM", "c": "B"}, {"d": "2027-05-29", "k": "69", "n": "全日本アマ四ッ球選手権大会", "v": "いぐち", "c": "A", "o": "アマ", "d2": "2027-05-30"}, {"d": "2027-06-06", "k": "62", "n": "中部アマスリークッション選手権大会", "v": "REST", "c": "D", "o": "アマ", "s": "葉山祥吾"}, {"d": "2027-06-13", "k": "62", "n": "中部アマスリークッション選手権大会 決勝", "v": "いぐち", "s": "葉山祥吾", "c": "B"}, {"d": "2027-06-20", "k": "55", "n": "中部カードル47/2選手権大会", "v": "いぐち", "c": "D", "o": "OP", "s": "岩佐泰樹"}, {"d": "2027-06-27", "k": "55", "n": "中部カードル47/2選手権大会 決勝", "v": "Dr.CAROM", "s": "岩佐泰樹", "c": "B"}, {"d": "2027-07-11", "k": "6", "n": "中部スリークッション短距離オープン", "v": "Dr.CAROM", "c": "D", "o": "OP", "wl": "前年度優勝者", "w": "大井つばさ選手"}, {"d": "2027-07-25", "k": "55", "n": "中部アマカードル42/2選手権大会", "v": "Dr.CAROM", "c": "D", "o": "アマ", "s": "岩佐泰樹"}, {"d": "2027-08-01", "k": "55", "n": "中部アマカードル42/2選手権大会 決勝", "v": "いぐち", "s": "岩佐泰樹", "c": "B"}, {"d": "2027-08-22", "k": "21", "n": "中部バンドフェスティバル", "v": "いぐち", "c": "D", "o": "OP", "wl": "前年度優勝者", "w": "水谷幸治プロ"}, {"d": "2027-09-05", "k": "7", "n": "中部スリークッションエニエニ戦ペアマッチ", "v": "REST", "c": "D", "o": "OP", "wl": "前年度優勝者", "w": "奥村弘祐・西口徹ペア"}, {"d": "2027-09-11", "k": "58", "n": "全日本カードル47/2選手権大会", "v": "Dr.CAROM", "c": "A", "o": "OP", "d2": "2027-09-12"}, {"d": "2027-09-26", "k": "13", "n": "中部アマバンド選手権大会", "v": "いぐち", "c": "D", "o": "アマ", "s": "奥村弘祐"}, {"d": "2027-10-03", "k": "13", "n": "中部アマバンド選手権大会 決勝", "v": "Dr.CAROM", "s": "奥村弘祐", "c": "B"}, {"d": "2027-10-17", "k": "69", "n": "名古屋まつりアマ競技大会（スリークッションの部）", "v": "Dr.CAROM", "c": "D", "o": "アマ", "wl": "前年度優勝者", "w": "松下雄峰選手"}, {"d": "2027-11-28", "k": "5", "n": "スリークッションセントラルカップ", "v": "JIN", "c": "D", "o": "OP", "wl": "前年度優勝者", "w": "原田哲一選手"}, {"d": "2027-11-28", "k": "5", "n": "カードル42/2セントラルカップ", "v": "いぐち", "c": "D", "o": "OP"}, {"d": "2027-12-19", "k": "24", "n": "中部スリークッションクリスマスカップ", "v": "JIN", "c": "D", "o": "OP", "wl": "前々年度優勝者", "w": "小見邦訓選手"}];
+const EXT=[{"d": "2027-01-16", "d2": "2027-01-17", "n": "第33回 東京オープンスリークッショントーナメント", "v": "東京", "h": "JPBF", "ab": "東京OP", "src": "zc"}, {"d": "2027-01-23", "d2": "2027-01-24", "n": "第38回・第25回 関西オープン・関西レディースオープン", "v": "大阪", "h": "JPBA関西", "ab": "関西OP", "src": "zp"}, {"d": "2027-02-07", "d2": "", "n": "第30回 京都オープン", "v": "京都", "h": "京都府協会", "ab": "京都OP", "src": "zp"}, {"d": "2027-03-21", "d2": "", "n": "第27回 全日本学校対抗ナインボール選手権大会", "v": "東京", "h": "関東支部", "ab": "学校対抗", "src": "zp"}, {"d": "2027-04-04", "d2": "", "n": "第27回 全日本ジュニアナインボール選手権大会(JOCジュニアオリンピックカップ)", "v": "東京", "h": "神奈川県協会", "ab": "JOC(J)", "src": "zp"}, {"d": "2027-04-10", "d2": "2027-04-11", "n": "第43回・第35回 関東オープン・関東レディースオープン", "v": "東京", "h": "JPBA関東", "ab": "関東OP", "src": "zp"}, {"d": "2027-04-29", "d2": "", "n": "第3回 全日本ジュニアスリークッション選手権大会", "v": "東京", "h": "関東支部", "ab": "全ジュニア", "src": "zc"}, {"d": "2027-04-30", "d2": "2027-05-01", "n": "第34回 全日本女子スリークッション選手権大会", "v": "東京", "h": "関東支部", "ab": "全女3C", "src": "zc"}, {"d": "2027-05-03", "d2": "2027-05-06", "n": "寛仁親王杯・第84回 全日本スリークッション選手権大会", "v": "東京", "h": "関東支部", "ab": "全日本3C", "src": "zc"}, {"d": "2027-05-29", "d2": "2027-05-30", "n": "竹田杯・第69回 全日本アマチュア四ッ球選手権大会", "v": "愛知", "h": "中部支部", "ab": "全アマ四ッ球", "src": "zc"}, {"d": "2027-06-05", "d2": "2027-06-06", "n": "第61回 全日本都道府県対抗ポケットビリヤード選手権大会", "v": "和歌山", "h": "JAPA", "ab": "都道府県", "src": "zp"}, {"d": "2027-06-05", "d2": "2027-06-06", "n": "第26回 全日本スヌーカー選手権大会<竹田杯>", "v": "東京", "h": "JSA", "ab": "全日本", "src": "zs"}, {"d": "2027-06-26", "d2": "2027-06-27", "n": "第51回・第43回・第28回 全日本アマチュア9ボール選手権大会/A級・B級・L級", "v": "兵庫", "h": "全連・大阪府組合", "ab": "全アマ9", "src": "zp"}, {"d": "2027-07-03", "d2": "2027-07-04", "n": "竹田杯・第33回 全日本バンド選手権大会", "v": "大阪", "h": "関西支部", "ab": "全バンド", "src": "zc"}, {"d": "2027-09-11", "d2": "2027-09-12", "n": "竹田杯・第58回 全日本カードル47/2選手権大会", "v": "愛知", "h": "中部支部", "ab": "全カードル", "src": "zc"}, {"d": "2027-09-18", "d2": "2027-09-20", "n": "第40回 ジャパンオープン/男子10ボール・女子9ボール", "v": "東京", "h": "JPBA", "ab": "J-OP", "src": "zp"}, {"d": "2027-10-09", "d2": "2027-10-10", "n": "第38回 北陸オープン", "v": "富山", "h": "JPBA西日本・富山県協会", "ab": "北陸OP", "src": "zp"}, {"d": "2027-10-09", "d2": "2027-10-10", "n": "竹田杯・第58回 全日本アマチュアカードル42/2選手権大会", "v": "広島", "h": "中国支部", "ab": "全アマカードル", "src": "zc"}, {"d": "2027-10-11", "d2": "", "n": "第25回 全日本シニアスリークッション選手権大会", "v": "東京", "h": "JPBF", "ab": "全シニア", "src": "zc"}, {"d": "2027-10-30", "d2": "2027-10-31", "n": "竹田杯・第76回 全日本アマチュアスリークッション選手権大会", "v": "福岡", "h": "九州支部", "ab": "全アマ3C", "src": "zc"}, {"d": "2027-11-06", "d2": "2027-11-07", "n": "文部科学大臣賞・第74回 全日本アマチュアポケットビリヤード選手権大会/A級・B級・L級", "v": "愛知", "h": "JAPA", "ab": "全アマ", "src": "zp"}, {"d": "2027-11-15", "d2": "2027-11-21", "n": "寬仁親王牌・第60回 全日本選手権/男子10ボール・女子9ボール", "v": "兵庫", "h": "JPBA関西", "ab": "全日本", "src": "zp"}, {"d": "2027-11-20", "d2": "2027-11-21", "n": "第36回 スリークッション ジャパンカップ", "v": "東京", "h": "JPBF", "ab": "J-Cup", "src": "zc"}, {"d": "2027-11-21", "d2": "", "n": "第14回 日本学生ナインボール選手権大会", "v": "未定", "h": "関東支部", "ab": "日本学生", "src": "zp"}, {"d": "2027-11-27", "d2": "2027-11-28", "n": "第27回 スヌーカージャパンオープン", "v": "東京", "h": "JSA", "ab": "J-OP", "src": "zs"}, {"d": "2027-12-04", "d2": "2027-12-05", "n": "第15回 全日本アマチュアバンド選手権大会", "v": "大阪", "h": "関西支部", "ab": "全アマバンド", "src": "zc"}, {"d": "2027-12-18", "d2": "2027-12-19", "n": "第38回 全日本プロスリークッション選手権(アダムカップ)", "v": "東京", "h": "JPBF", "ab": "アダムカップ", "src": "zc"}, {"d": "", "d2": "", "n": "第26回 全日本女子四ッ球選手権大会", "v": "未定", "h": "関東支部", "ab": "全女四ッ球", "src": "zc"}, {"d": "2027-01-10", "d2": "", "n": "クラブ例会1", "v": "各地", "src": "tokai"}, {"d": "2027-01-17", "d2": "", "n": "第23回東海球王戦", "v": "名古屋", "src": "tokai"}, {"d": "2027-01-23", "d2": "2027-01-24", "n": "第38回関西オープン 第25回関西レディースオープン", "v": "大阪", "src": "tokai"}, {"d": "2027-01-24", "d2": "", "n": "第26回学校対抗9ボール選手権大会地区予選", "v": "名古屋", "src": "tokai"}, {"d": "2027-01-31", "d2": "", "n": "第35期東海球聖戦B級(兼第35期西日本球聖戦東海予選)", "v": "名古屋", "src": "tokai"}, {"d": "2027-02-07", "d2": "", "n": "第30回京都オープン", "v": "京都", "src": "tokai"}, {"d": "2027-02-14", "d2": "", "n": "クラブ例会2", "v": "各県", "src": "tokai"}, {"d": "2027-02-21", "d2": "", "n": "第35期東海球聖戦A級(兼第35期西日本球聖戦東海予選)", "v": "名古屋", "src": "tokai"}, {"d": "2027-02-21", "d2": "", "n": "第26回全日本ジュニアナインボール選手権大会地区予選", "v": "名古屋", "src": "tokai"}, {"d": "2027-02-27", "d2": "", "n": "第35期東海球聖位決定戦 球聖位 島田隆嗣", "v": "MARCY", "src": "tokai"}, {"d": "2027-02-28", "d2": "", "n": "第18期東海女流球聖戦(兼第18期西日本女流球聖戦東海予選)", "v": "名古屋", "src": "tokai"}, {"d": "2027-03-07", "d2": "", "n": "第35期西日本球聖戦", "v": "大阪", "src": "tokai"}, {"d": "2027-03-13", "d2": "", "n": "第18期東海女流球聖位決定戦 女流球聖位 景山敦子", "v": "アッツハウス", "src": "tokai"}, {"d": "2027-03-14", "d2": "", "n": "第49回東海新人戦", "v": "名古屋", "src": "tokai"}, {"d": "2027-03-21", "d2": "", "n": "第18期西日本女流球聖戦", "v": "大阪", "src": "tokai"}, {"d": "2027-03-28", "d2": "", "n": "第40回東海ガリオン杯", "v": "名古屋", "src": "tokai"}, {"d": "2027-04-03", "d2": "2027-04-04", "n": "第18期女流球聖位決定戦", "v": "大阪", "src": "tokai"}, {"d": "2027-04-11", "d2": "", "n": "第51回全日本アマチュア9選手権大会県予選", "v": "各県", "src": "tokai"}, {"d": "2027-04-17", "d2": "2027-04-18", "n": "第35期球聖位決定戦", "v": "東京", "src": "tokai"}, {"d": "2027-04-18", "d2": "", "n": "クラブ例会3", "v": "各県", "src": "tokai"}, {"d": "2027-04-25", "d2": "", "n": "第104回東海クラブマスターズ", "v": "名古屋", "src": "tokai"}, {"d": "2027-05-09", "d2": "", "n": "クラブ例会4", "v": "各県", "src": "tokai"}, {"d": "2027-05-16", "d2": "", "n": "第19回 関西・東海対抗戦", "v": "大阪", "src": "tokai"}, {"d": "2027-06-05", "d2": "2027-06-06", "n": "第61回全日本都道府県対抗ポケットビリヤード選手権大会", "v": "和歌山ビッグホエール", "src": "tokai"}, {"d": "2027-06-20", "d2": "", "n": "クラブ例会5", "v": "各県", "src": "tokai"}, {"d": "2027-06-26", "d2": "2027-06-27", "n": "第51回全日本アマチュアナインボール選手権大会", "v": "アルカイックホール", "src": "tokai"}, {"d": "2027-07-04", "d2": "", "n": "第40期東海名人戦B級戦(兼第65期名人戦東海予選)", "v": "名古屋", "src": "tokai"}, {"d": "2027-07-11", "d2": "", "n": "第40期東海名人戦A級戦(兼第65期名人戦東海予選)", "v": "名古屋", "src": "tokai"}, {"d": "2027-07-17", "d2": "2027-07-18", "n": "第23回中部スポーツビリヤードフェア", "v": "岐阜カラフルタウン(予定)", "src": "tokai"}, {"d": "2027-07-17", "d2": "2027-07-18", "n": "第32回東海グランプリ", "v": "", "src": "tokai"}, {"d": "2027-07-17", "d2": "2027-07-18", "n": "第27回東海レディースグランプリ", "v": "", "src": "tokai"}, {"d": "2027-07-25", "d2": "", "n": "第65期名人戦B級戦(第2ブロック予選)", "v": "大阪", "src": "tokai"}, {"d": "2027-07-31", "d2": "", "n": "第40期東海名人位決定戦 名人位 鈴木将志", "v": "B-DAMA", "src": "tokai"}, {"d": "2027-08-01", "d2": "", "n": "第28回オール愛知、岐阜、三重(全日本マスターズ予選)", "v": "各県", "src": "tokai"}, {"d": "2027-08-22", "d2": "", "n": "第66期名人戦A級戦", "v": "京都", "src": "tokai"}, {"d": "2027-08-22", "d2": "", "n": "第24回岐阜UBビリヤードフェスティバル", "v": "岐阜", "src": "tokai"}, {"d": "2027-08-29", "d2": "", "n": "第74回全日本アマPB選手権大会地区予選", "v": "各県", "src": "tokai"}, {"d": "2027-09-05", "d2": "", "n": "クラブ例会6", "v": "各県", "src": "tokai"}, {"d": "2027-09-11", "d2": "2027-09-12", "n": "第28回マスターズ", "v": "大阪", "src": "tokai"}, {"d": "2027-09-18", "d2": "2027-09-20", "n": "ジャパンオープン", "v": "東京", "src": "tokai"}, {"d": "2027-09-20", "d2": "", "n": "第50回東海新人戦", "v": "名古屋", "src": "tokai"}, {"d": "2027-09-26", "d2": "", "n": "第20回東海女子撞球杯", "v": "名古屋", "src": "tokai"}, {"d": "2027-09-26", "d2": "", "n": "第66期名人位決定戦", "v": "埼玉", "src": "tokai"}, {"d": "2027-10-02", "d2": "2027-10-03", "n": "第25回全国シルバースターカップ", "v": "大阪", "src": "tokai"}, {"d": "2027-10-09", "d2": "2027-10-10", "n": "第38回北陸オープン", "v": "富山", "src": "tokai"}, {"d": "2027-10-17", "d2": "", "n": "クラブ例会7", "v": "各県", "src": "tokai"}, {"d": "2027-10-24", "d2": "", "n": "第73回名古屋まつり協賛 第69回中部アマビリヤード大会", "v": "名古屋", "src": "tokai"}, {"d": "2027-11-06", "d2": "2027-11-07", "n": "第74回全日本アマチュアポケットビリヤード選手権大会", "v": "名東スポーツセンター", "src": "tokai"}, {"d": "2027-11-14", "d2": "", "n": "第14回全日本学生ナインボール選手権", "v": "未定", "src": "tokai"}, {"d": "2027-11-21", "d2": "", "n": "第105回東海クラブマスターズ", "v": "名古屋", "src": "tokai"}, {"d": "2027-11-15", "d2": "2027-11-22", "n": "第60回全日本選手権大会", "v": "アルカイックホール", "src": "tokai"}, {"d": "2027-11-28", "d2": "", "n": "クラブ例会8", "v": "各県", "src": "tokai"}, {"d": "2027-12-05", "d2": "", "n": "第39回東海オープン", "v": "名古屋", "src": "tokai"}, {"d": "2027-12-12", "d2": "", "n": "第21回東海若獅子杯争奪戦", "v": "名古屋", "src": "tokai"}, {"d": "2027-12-12", "d2": "", "n": "第11回KANSAI 14-1", "v": "大阪", "src": "tokai"}, {"d": "2027-01-10", "d2": "", "n": "静岡アマ連", "v": "", "src": "shiz"}, {"d": "2027-01-31", "d2": "", "n": "第29回静岡県3C短距離杯争奪戦", "v": "", "src": "shiz"}, {"d": "2027-02-14", "d2": "", "n": "静岡アマ連", "v": "", "src": "shiz"}, {"d": "2027-02-28", "d2": "", "n": "第47回静岡県3C選手権大会　兼第84回全日本3C選手権大会県代表者選抜戦", "v": "", "src": "shiz"}, {"d": "2027-03-21", "d2": "", "n": "静岡アマ連", "v": "", "src": "shiz"}, {"d": "2027-04-18", "d2": "", "n": "第12回静岡県3Cマスターズ", "v": "", "src": "shiz"}, {"d": "2027-05-16", "d2": "", "n": "第33回MJオープン", "v": "静岡", "src": "shiz"}, {"d": "2027-05-23", "d2": "", "n": "静岡アマ連", "v": "", "src": "shiz"}, {"d": "2027-06-13", "d2": "", "n": "第1回夏季静岡3Cオープン", "v": "三島", "src": "shiz"}, {"d": "2027-06-27", "d2": "", "n": "静岡アマ連", "v": "", "src": "shiz"}, {"d": "2027-08-01", "d2": "", "n": "第30回静岡県アマ3C選手権大会　兼第75回全日本アマ3C選手権大会代表者選抜戦", "v": "", "src": "shiz"}, {"d": "2027-08-22", "d2": "", "n": "静岡アマ連", "v": "", "src": "shiz"}, {"d": "2027-09-19", "d2": "", "n": "第1回秋季静岡3Cオープン", "v": "掛川", "src": "shiz"}, {"d": "2027-10-03", "d2": "", "n": "静岡アマ連", "v": "", "src": "shiz"}, {"d": "2027-11-07", "d2": "", "n": "第34回MJオープン", "v": "名古屋", "src": "shiz"}, {"d": "2027-11-14", "d2": "", "n": "関東アマ対抗戦", "v": "", "src": "shiz"}, {"d": "2027-12-06", "d2": "", "n": "令和9年度競技委員会", "v": "いちかわ", "src": "shiz"}, {"d": "2027-12-12", "d2": "", "n": "総会・年末HC戦・忘年会", "v": "", "src": "shiz"}, {"d": "2027-03-13", "d2": "2027-03-14", "n": "カードル都市対抗戦", "src": "rel"}, {"d": "2027-04-10", "d2": "2027-04-11", "n": "カードル都市対抗ジュニア戦", "src": "rel"}, {"d": "2027-07-18", "d2": "2027-07-19", "n": "第25回全国アマ3C都市対抗戦(三重)", "src": "rel"}];
+const SCHED_AT='2026年12月18日';
 function kindOf(n){return /スリークッション/.test(n)?'３C':/四ッ球|四つ球/.test(n)?'四つ球':/カードル/.test(n)?'カードル':/バンド/.test(n)?'バンド':''}
 function optPick(key,v){if(!v)return'';const l=db.opts[key];const hit=l.find(x=>nk(x)===nk(v));if(hit)return hit;l.push(v);return v}
-$('#schNote').textContent=`予定表（${SCHED_AT}時点）の大会を選ぶと、大会名・回・日付・会場・種目が入ります`;
+$('#schNote').textContent=`予定表の大会を選ぶと、大会名・回・日付・会場・種目が入ります`;
 $('#schPick').onclick=()=>{const today=new Date();const ymd=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
-  const list=SCHED.map((e,i)=>({v:String(i),label:`${e.d.replace(/-/g,'/').replace(/\/0/g,'/')}　${e.k?'第'+e.k+'回 ':''}${e.n}　${e.v}`}));
-  const curI=SCHED.findIndex(e=>e.d===T.info.date&&nk(e.n)===nk(T.info.series));
-  openPicker({title:'年間スケジュールから選ぶ',options:()=>list,value:curI>=0?String(curI):'',scrollTo:Math.max(0,SCHED.findIndex(e=>e.d>=ymd)),onPick:v=>{closePicker();const e=SCHED[+v];
+  const list=SCH().map((e,i)=>({v:String(i),label:`${e.d.replace(/-/g,'/').replace(/\/0/g,'/')}　${e.k?'第'+e.k+'回 ':''}${e.n}　${e.v}`}));
+  const curI=SCH().findIndex(e=>e.d===T.info.date&&nk(e.n)===nk(T.info.series));
+  openPicker({title:'年間スケジュールから選ぶ',options:()=>list,value:curI>=0?String(curI):'',scrollTo:Math.max(0,SCH().findIndex(e=>e.d>=ymd)),onPick:v=>{closePicker();const e=SCH()[+v];
     T.info.series=e.n;T.info.kai=e.k?+e.k:(nextKai(e.n)||1);T.info.date=e.d;T.info.venue=optPick('venues',e.v);
     const o=ops();const k=kindOf(e.n);if(k)o.kind=optPick('kinds',k);save();renderAll();toast('予定表から入れました')}})};
 
@@ -681,12 +751,243 @@ $('#o-xlsx').onclick=async()=>{if(typeof XLSX==='undefined'){toast('Excel機能�
 function renderOffice(){const el=$('#offEd');if(!el)return;el.querySelector('#off-name').value=db.office.name;el.querySelector('#off-bank').value=db.office.bank;el.querySelector('#off-cau').value=db.caution}
 document.addEventListener('input',e=>{if(e.target.id==='off-name')db.office.name=e.target.value;else if(e.target.id==='off-bank')db.office.bank=e.target.value;else if(e.target.id==='off-cau')db.caution=e.target.value;else return;save()});
 
+/* ===== 年間スケジュール・大会要項 ===== */
+/* 中部支部キャロムの予定表は db.sched（事務局が編集・共有）。最初は 2026年の予定表と 2027年の正式スケジュール（ポスター）から */
+if(!Array.isArray(db.sched)||!db.sched.length)db.sched=JSON.parse(JSON.stringify(SCHED0));
+db.ycfg=Object.assign({time:'9時45分集合　10時開始',apply:'ビリヤード　いぐち\nTEL  052-801-5668\niguchi-oni@zm.commufa.jp',host:'日本ビリヤード協会中部支部',foot:'https://nbachubu.com/\nキャロム大会事務局　REST（奥村）TEL：0593-29-7772'},db.ycfg||{});
+const SCH=()=>db.sched;
+const ymdOf=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return ymdOf(new Date(y,m-1,d+n))};
+const WD='日月火水木金土';
+const wdOf=s=>{const[y,m,d]=s.split('-').map(Number);return WD[new Date(y,m-1,d).getDay()]};
+const yearOf=s=>s?+s.slice(0,4):new Date().getFullYear();
+const baseName=s=>nk(s).replace(/\s*決勝$/,'');
+const isFinal=s=>/決勝$/.test(nk(s));
+function mdRange(d,d2){if(!d)return'日程未定';const[,m,a]=d.split('-').map(Number);if(!d2||d2===d)return `${m}月${a}日`;const[,m2,b]=d2.split('-').map(Number);
+  if(m2!==m)return `${m}月${a}日・${m2}月${b}日`;return b-a===1?`${m}月${a}・${b}日`:`${m}月${a}～${b}日`}
+
+/* 要項の雛形（2026年の要項Excelから） */
+const FEE=(q,f,fs,no)=>`予選　${q}円（中部ビリヤード振興協力金500円を含む）\n決勝　${f}円（シード選手は ${fs}円）\n（予選無き場合は、${no}円）`;
+const FEE1=p=>`${p}円（中部ビリヤード振興協力金500円を含む）`;
+const CS='ＣＳカード所持者（必携）',HOJO='\n（新規登録・期限更新の方は中部支部より1,000円補助）';
+const DR2='予選　Dコード（大会競技規定参照）\n決勝　Bコード',DR1='Dコード（大会競技規定参照）';
+const N1='※参加人数により会場追加・競技方法等変更になる場合があります',N2=N1+'\n※試合開始時刻に遅れた場合は参加不可とし、その場合でも参加費はいただきます';
+const I=(k,v,c)=>({k,v:v||'',c:!!c}),A=(a,k,v,c)=>({k,a,v:v||'',c:!!c});
+const HEAD=x=>[A('date','開催日時'),A('venue','会場',x||'')],TAIL=[A('deadline','申込締切日'),A('apply','申込場所'),A('host','主催')];
+const M3C='予選　20点　組分けリーグ戦　45キュー両者負け\n決勝　25点　７名リーグ戦　50キュー両者負け\nタイム制40秒　ジョーカー2枚';
+const SHIZ='（静岡支部から出場希望がある場合決勝１名シード）';
+const YT=[
+ {id:'3c',m:['中部スリークッション選手権大会'],name:'中部スリークッション選手権大会',sub:'兼　代表決定戦',two:1,kai:63,z:'全日本3C',items:[...HEAD(),I('競技方法',M3C),A('seed','シード選手','山本貴之　プロ'),A('rep','代表','3名選抜（派遣費あります）',1),I('会費',FEE('6,500','10,000','10,500','13,500')),I('参加資格',CS+'　三段以上'+HOJO),I('服装コード',DR2),...TAIL],notes:N1},
+ {id:'shi',m:['中部アマ四ッ球選手権大会','中部アマ四ツ球選手権大会'],name:'中部アマ四ツ球選手権大会',sub:'兼　代表決定戦',two:1,kai:54,z:'全アマ四ッ球',items:[...HEAD(),I('競技方法','予選　100点　組分けリーグ戦\n決勝　120点　7名リーグ戦'),A('seed','シード選手','岩佐泰樹　選手'),A('rep','代表','選抜人数後日',1),I('会費',FEE('4,500','8,000','8,500','11,500')),I('参加資格',CS+'　二段以上'+HOJO),I('服装コード',DR2),...TAIL],notes:N1},
+ {id:'tan',m:['中部スリークッション短距離杯争奪戦'],name:'中部スリークッション短距離杯争奪戦',kai:58,items:[...HEAD(),I('競技方法','予選　10点　組分けリーグ戦\n決勝　10点　シングルトーナメント'),I('会費',FEE1('5,500')),I('参加資格',CS+HOJO),I('服装コード',DR1),...TAIL],notes:N1},
+ {id:'kyu',m:['球王戦'],name:'中部アマクラス別 球王戦',kai:21,items:[A('date','開催日時'),A('kyuo','競技種目'),I('競技方法','カードル：A・B・C級とも持ち点\nスリークッション：A級20点（持ち点18以上）\nB級：持ち点6掛け（A級と混合の場合あり）'),I('会費',FEE1('4,500')),I('参加資格',CS),I('服装コード',DR1),...TAIL],notes:N1},
+ {id:'band',m:['中部バンド選手権大会'],name:'中部バンド選手権大会',sub:'兼　代表決定戦',two:1,kai:27,z:'全バンド',items:[...HEAD(SHIZ),I('競技方法','予選　50点　組分けリーグ戦\n決勝　60点　7名リーグ戦'),A('rep','代表','3名選抜（派遣費あります）',1),A('seed','シード選手','水谷 幸治 プロ'),I('会費',FEE('6,500','10,000','10,500','13,500')),I('参加資格',CS+'　三段以上'),I('服装コード',DR2),...TAIL],notes:N1},
+ {id:'a3c',m:['中部アマスリークッション選手権大会'],name:'中部アマスリークッション選手権大会',sub:'兼　代表決定戦',two:1,kai:61,z:'全アマ3C',items:[...HEAD(),I('競技方法',M3C),A('seed','シード選手','笠井大輔　選手'),A('rep','代表','2名選抜（派遣費あります）',1),I('会費',FEE('4,500','8,000','8,500','11,500')),I('参加資格',CS+'　二段以上'),I('服装コード',DR2),...TAIL],notes:N1},
+ {id:'fes3',m:['中部スリークッションフェスティバル'],name:'中部スリークッションフェスティバル',kai:24,items:[...HEAD(),I('競技方法','持点5掛け（切り上げ）\n予選：組分けリーグ戦\n決勝：ハンディシングルトーナメント'),I('会費',FEE1('4,000')),I('参加資格',CS),I('服装コード',DR1),...TAIL],notes:N1},
+ {id:'cad',m:['中部カードル47/2選手権大会'],name:'中部カードル47/2選手権大会',sub:'兼　代表決定戦',two:1,kai:54,z:'全カードル',items:[...HEAD(),I('競技方法','予選　80点　組分けリーグ戦\n決勝　100点　７名リーグ戦\n'+SHIZ),A('seed','シード選手','岩佐泰樹　選手'),A('rep','代表','2名選抜（派遣費ありません）、主管地枠1名',1),I('会費',FEE('6,500','10,000','10,500','13,500')),I('参加資格',CS+'　三段以上'),I('服装コード',DR2),...TAIL],notes:N1+'\n参加選手の方は全日本選手権の審判にご協力をお願いします'},
+ {id:'tanop',m:['中部スリークッション短距離オープン'],name:'中部スリークッション短距離オープン',kai:5,items:[...HEAD(),I('競技方法','予選　組分けハンディ リーグ戦\n決勝　8名ハンディ シングルトーナメント'),I('ハンディ','JPBF所属3Cプレイヤー　13点\nアマタイトルホルダー　12点\n30点以上　10点\n25〜29点　9点\n20〜24点　7点\n15〜19点　5点\n11〜14点　3点\n10点以下　3点エニエニ'),I('会費',FEE1('3,500')),I('参加資格',CS),I('服装コード',DR1),...TAIL],notes:N2},
+ {id:'acad',m:['中部アマカードル42/2選手権大会'],name:'中部アマカードル42/2選手権大会',sub:'兼　代表決定戦',two:1,kai:54,z:'全アマカードル',items:[...HEAD(),I('競技方法','予選　80点　組分けリーグ戦\n決勝　100点　7名リーグ戦\n'+SHIZ),A('seed','シード選手','加藤　秀嶽　選手'),A('rep','代表','3名選抜（派遣費あります）',1),I('会費',FEE('4,500','7,000','7,500','10,500')),I('参加資格',CS+'　二段以上'),I('服装コード',DR2),...TAIL],notes:N2},
+ {id:'bfes',m:['中部バンドフェスティバル'],name:'中部バンドフェスティバル',kai:20,items:[...HEAD(),I('競技方法','予選：組分けリーグ戦\n決勝：シングルトーナメント\nバンド選手権出場経験者50点\nBクラス30点　Cクラス15点'),I('会費',FEE1('4,000')),I('参加資格',CS),I('服装コード',DR1),...TAIL],notes:N2},
+ {id:'eni',m:['中部スリークッションエニエニ戦ペアマッチ','中部スリークッションエニエニ戦'],name:'中部スリークッションエニエニ戦',sub:'ペアマッチ',kai:6,items:[...HEAD(),I('競技方法','2名の持点2掛け（切り上げ）'),I('会費','ペアで5,000円\n（中部ビリヤード振興協力金500円×2名を含む）'),I('参加資格',CS),I('服装コード',DR1),...TAIL],notes:'※エントリー6組以上で開催\n'+N2},
+ {id:'aband',m:['中部アマバンド選手権大会'],name:'中部アマバンド選手権大会',sub:'兼　代表決定戦',two:1,kai:12,z:'全アマバンド',items:[...HEAD(SHIZ),A('seed','シード選手','佐藤　善正　選手'),I('競技方法','予選　40点　組分けリーグ戦\n決勝　50点　７名リーグ戦'),A('rep','代表','2名選抜（派遣費ありません）、主管地枠1名',1),I('会費',FEE('4,500','8,000','8,500','11,500')),I('参加資格',CS+'　二段以上'),I('服装コード',DR2),...TAIL],notes:N2},
+ {id:'nagoya',m:['名古屋まつりアマ競技大会（スリークッションの部）','名古屋まつり'],pre:'第72回名古屋まつり協賛',name:'中部アマビリヤード競技大会',kai:68,items:[...HEAD(),I('競技種目','スリークッション'),I('競技方法','持点4掛け（切り上げ）\n予選：組分けリーグ戦\n決勝：シングルトーナメント'),I('会費',FEE1('4,000')),I('参加資格',CS),I('服装コード',DR1),A('deadline','申込締切日'),A('apply','申込場所'),I('主催等','主催　日本ビリヤード協会中部支部\n後援　中日新聞社・東海テレビ放送\n協賛　愛知県・名古屋市',1)],notes:N2},
+ {id:'c3',m:['スリークッションセントラルカップ'],name:'スリークッションセントラルカップ',kai:4,items:[...HEAD(),I('競技方法','持点トーナメント　45キュードロー\n予選：Wイリミネーション\nベスト8～：シングルトーナメント\nタイムルール40秒　ジョーカー2枚'),I('会費',FEE1('4,000')),I('参加資格',CS+HOJO),I('服装コード',DR1),...TAIL],notes:N2},
+ {id:'ccad',m:['カードル42/2セントラルカップ'],name:'カードル42/2セントラルカップ',kai:4,items:[...HEAD(),I('競技方法','持点ハンディキャップリーグ戦総当たり\n50点以下50%、90点以下60%、100点以上70%の持点\n12名以上参加の場合は2組リーグとし、各組上位2名のシングルトーナメントにて順位決定'),I('会費',FEE1('4,000')),I('参加資格',CS+HOJO),I('服装コード',DR1),...TAIL],notes:N2},
+ {id:'xmas',m:['中部スリークッションクリスマスカップ'],name:'中部スリークッションクリスマスカップ',kai:23,items:[...HEAD(),I('競技方法','持点4掛け（切り上げ）\n予選：組分けリーグ戦\n決勝：ハンディシングルトーナメント'),I('会費',FEE1('4,000')),I('参加資格',CS+HOJO),I('服装コード',DR1),...TAIL],notes:N2}];
+const GEN={id:'gen',m:[],name:'',kai:1,items:[...HEAD(),I('競技方法','',1),I('会費','',1),I('参加資格',CS),I('服装コード',DR1),...TAIL],notes:N2};
+const REP_OLD={'3c':'3月6～9日　関東支部\n第83回全日本スリークッション選手権大会',shi:'5月23・24日　関東支部\n第68回全日本アマ四ツ球選手権大会',band:'7月4・5日　開催地区：関東支部\n第32回全日本バンド選手権大会',a3c:'日程：10/31・11/1　※予定　開催地区：未定\n第75回全日本アマスリークッション選手権大会',cad:'9月12・13日　開催地区：中部支部（いぐち）\n第57回全日本カードル47/2選手権大会',acad:'10月17・18日　開催地区：九州支部\n第57回全日本アマカードル42/2選手権大会',aband:'12月5・6日　開催地区：中部支部　いぐち\n第14回全日本アマバンド選手権大会'};
+function tplFor(series){const b=baseName(series);if(!b)return null;return YT.find(t=>t.m.some(x=>nk(x)===b))||YT.find(t=>t.m.some(x=>b.includes(nk(x))))||null}
+const bump=(s,n)=>n?String(s).replace(/第(\d+)回/g,(m,k)=>`第${+k+n}回`):s;
+
+/* 予定表から、この大会の予選・決勝・同じ大会の別日（球王戦）を探す */
+function allEv(){return[...SCH().map(e=>({d:e.d,n:e.n,v:e.v,e})),...Object.values(db.list).map(x=>({d:x.info.date,n:x.info.series,v:x.info.venue}))].filter(x=>x.d&&x.n)}
+const near=(a,b,days)=>{const t=s=>new Date(s+'T00:00:00').getTime();return Math.abs(t(a)-t(b))<=days*864e5};
+function schedOf(t){const d=t.info.date,n=nk(t.info.series);return SCH().find(e=>e.d===d&&nk(e.n)===n)||null}
+function pairOf(t){const I=t.info,b=baseName(I.series),fin=isFinal(I.series),Y=t.yoko||{};let q={d:I.date,v:I.venue},f=null;const ev=allEv();
+  if(fin){f={d:I.date,v:I.venue};const c=ev.filter(x=>nk(x.n)===b&&x.d<I.date&&near(x.d,I.date,45)).sort((a,b)=>b.d.localeCompare(a.d))[0];q=c?{d:c.d,v:c.v}:{d:'',v:''}}
+  else if(I.date){const c=ev.filter(x=>nk(x.n)===b+' 決勝'&&x.d>I.date&&near(x.d,I.date,45)).sort((a,b)=>a.d.localeCompare(b.d))[0];if(c)f={d:c.d,v:c.v}}
+  f=f||{d:'',v:''};if(Y.fd)f.d=Y.fd;if(Y.fv)f.v=Y.fv;return{q,f}}
+function kyuoSibs(t){const y=yearOf(t.info.date);const L=SCH().filter(e=>tplFor(e.n)?.id==='kyu'&&yearOf(e.d)===y&&!isFinal(e.n));
+  return L.length?L.map(e=>({d:e.d,v:e.v,div:(nk(e.n).match(/[（(](.+?)[)）]/)||[])[1]||''})):[{d:t.info.date,v:t.info.venue,div:''}]}
+const zenOf=(ab,y)=>EXT.find(x=>x.ab===ab&&yearOf(x.d)===y&&x.src==='zc')||null;
+
+/* 要項データを作る（前回の同じ大会の要項があればそれを、なければ雛形を元にする） */
+function buildYoko(t){const tp=tplFor(t.info.series)||GEN;const y=yearOf(t.info.date);
+  const prev=Object.values(db.list).filter(x=>x!==t&&x.yoko&&x.yoko.tk===tp.id&&x.info.date&&x.info.date<(t.info.date||'9999')).sort((a,b)=>a.info.date.localeCompare(b.info.date)).pop();
+  const src=prev?prev.yoko:tp;const diff=y-(prev?yearOf(prev.info.date):2026);
+  const items=src.items.map(it=>({k:it.k,a:it.a||'',v:it.c&&!it.a?bump(it.v,diff):it.v,c:!!it.c,ok:!it.c}));
+  return{tk:tp.id,from:prev?`前回（${prev.info.date.slice(0,4)}年 ${titleOf(prev)}）の要項`:tp===GEN?'白紙の雛形':'2026年の要項（Excel）',pre:bump(src.pre||'',diff),name:src.name||baseName(t.info.series),sub:src.sub||'',two:!!src.two,fd:'',fv:'',time:'',items,notes:src.notes||''}}
+function ensureYoko(t,persist){const tp=tplFor(t.info.series)||GEN;if(!t.yoko||t.yoko.tk!==tp.id){t.yoko=buildYoko(t);if(persist&&!RO)save()}return t.yoko}
+
+/* 表示用に、自動の項目を計算する */
+function autoLines(t,it){const Y=t.yoko,I=t.info,tm=Y.time||db.ycfg.time,P=pairOf(t),tp=YT.find(x=>x.id===Y.tk)||GEN,y=yearOf(I.date);
+  const fd=s=>s?fmtDate(s):'（日付未定）';
+  switch(it.a){
+  case'date':if(Y.tk==='kyu'){const S=kyuoSibs(t);if(new Set(S.map(s=>s.d)).size>1)return S.map(s=>`${s.div?s.div.split(/\s/)[0]+'　':''}${fd(s.d)}　${tm}`)}
+    return Y.two?[`予選　${fd(P.q.d)}　${tm}`,`決勝　${fd(P.f.d)}　${tm}`]:[`${fd(P.q.d)}　${tm}`];
+  case'venue':return[...(Y.two?[`予選　${P.q.v||'未定'}`,`決勝　${P.f.v||'未定'}`]:[P.q.v||'未定']),...(it.v?it.v.split('\n'):[])];
+  case'kyuo':return kyuoSibs(t).map(s=>`${s.div||'種目'}　会場：${s.v||'未定'}`);
+  case'deadline':{const first=Y.tk==='kyu'?kyuoSibs(t).map(s=>s.d).filter(Boolean).sort()[0]:P.q.d;if(!first)return['（日付未定）','加盟店より申込お願いいたします'];const dl=addDays(first,-6);const[yy,m,d]=dl.split('-').map(Number);return[`${yy}年${m}月${d}日（${wdOf(dl)}曜24時）　これ以降の申込不可`,'加盟店より申込お願いいたします']}
+  case'apply':return db.ycfg.apply.split('\n');
+  case'host':return[db.ycfg.host];
+  case'seed':{const e=schedOf(t)||SCH().find(x=>nk(x.n)===baseName(I.series)&&x.d===P.q.d);if(e&&'s' in e)return[e.s?`${e.s}　選手`:'未定'];if(e&&yearOf(e.d)>=2027)return['未定'];return it.v.split('\n')}
+  case'rep':{const z=tp.z&&zenOf(tp.z,y);let head;if(z){const kai=(z.n.match(/第\d+回/)||[''])[0];const nm=z.n.replace(/^.*?第\d+回\s*/,'');head=[`${mdRange(z.d,z.d2)}　開催地区：${z.h}${z.v&&z.v!=='未定'?'（'+z.v+'）':''}`,`${kai}${nm}`]}
+    else head=bump(REP_OLD[tp.id]||'',y-2026).split('\n').filter(Boolean);return[...head,...(it.v?it.v.split('\n'):[])]}
+  }return[]}
+function yokoView(t){const Y=ensureYoko(t,false);return{pre:Y.pre?Y.pre.split('\n'):[],title:`第${t.info.kai}回 ${Y.name}`,sub:Y.sub,
+  items:Y.items.map(it=>({k:it.k,lines:(it.ov!=null&&it.ov!==''?it.ov:it.a?autoLines(t,it).join('\n'):it.v).split('\n')})).filter(x=>x.lines.some(l=>l.trim())),notes:Y.notes?Y.notes.split('\n'):[]}}
+
+/* 文字幅をはかって折り返す */
+const MC=document.createElement('canvas').getContext('2d');const FONT='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif';
+const tw=(s,fs,b)=>{MC.font=`${b?'700 ':''}${fs}px ${FONT}`;return MC.measureText(s).width};
+function wrap(s,fs,max,b){const out=[];let cur='';for(const ch of String(s)){if(tw(cur+ch,fs,b)>max&&cur){if(/^[）)、。」』・]$/.test(ch)){cur+=ch;continue}out.push(cur);cur=ch}else cur+=ch}out.push(cur);return out}
+const fit=(s,fs,max,b)=>{const w=tw(s,fs,b);return w>max?fs*max/w:fs};
+const T_=(x,y,s,fs,o='')=>`<text x="${x}" y="${y}" font-size="${fs.toFixed(1)}" ${o}>${esc(s)}</text>`;
+const PW=760,PH=1075;
+function yokoSvg(t){const V=yokoView(t);let s='',y=78;const cx=PW/2;
+  V.pre.forEach(l=>{s+=T_(cx,y,l,fit(l,20,PW-120),'text-anchor="middle"');y+=32});
+  s+=T_(cx,y+4,V.title,fit(V.title,28,PW-100,1),'text-anchor="middle" font-weight="700"');y+=42;
+  if(V.sub){s+=T_(cx,y,V.sub,20,'text-anchor="middle"');y+=34}
+  y+=24;s+=T_(cx,y,'大会開催要項',24,'text-anchor="middle" font-weight="700" letter-spacing="8"');s+=`<line x1="${cx-110}" y1="${y+10}" x2="${cx+110}" y2="${y+10}" stroke="#14201a" stroke-width="1.5"/>`;y+=56;
+  const xv=228,mx=PW-xv-50;
+  V.items.forEach(it=>{s+=T_(70,y,'★',16,'style="fill:#0c5a3a"')+T_(94,y,it.k,fit(it.k,17,104,1),'font-weight="700"')+T_(206,y,'：',17);
+    it.lines.forEach(l=>wrap(l,16,mx).forEach(w=>{s+=T_(xv,y,w,16);y+=27}));y+=13});
+  y+=14;V.notes.forEach(l=>wrap(l,14,PW-140).forEach(w=>{s+=T_(70,y,w,14);y+=23}));
+  const h=y+30,sc=h>PH?PH/h:1;
+  return{str:`<svg xmlns="http://www.w3.org/2000/svg" width="${PW}" height="${PH}" viewBox="0 0 ${PW} ${PH}"><rect width="100%" height="100%" fill="#fff"/>${SVGCSS}<g transform="translate(${(PW*(1-sc)/2).toFixed(1)},0) scale(${sc.toFixed(4)})">${s}</g></svg>`,w:PW,h:PH}}
+
+/* ---------- 大会要項タブ ---------- */
+const SRCN={chubu:'中部キャロム',zc:'全日本キャロム',zp:'全日本プール',zs:'スヌーカー',tokai:'東海ポケット',shiz:'静岡キャロム',rel:'関連大会'};
+function renderYoko(){const t=T;if(!t)return;const Y=ensureYoko(t,true);const I=t.info;
+  $('#ySrc').textContent=`元にしたもの：${Y.from}`;
+  $('#y-pre').value=Y.pre;$('#y-name').value=Y.name;$('#y-sub').value=Y.sub;$('#y-ttl').textContent=`第${I.kai}回 ${Y.name}`;
+  $('#y-two').checked=Y.two;$('#y-final').hidden=!Y.two;const P=pairOf(t);$('#y-fd').value=P.f.d||'';$('#y-time').value=Y.time;$('#y-time').placeholder=db.ycfg.time;
+  chips($('#y-fv'),'venues',P.f.v,v=>{Y.fv=v;save();renderYoko()},{title:'決勝の会場'});
+  $('#y-fdN').textContent=Y.fd?'手で入れた日付です':'予定表から自動で入っています';
+  const chk=Y.items.filter(it=>it.c&&!it.ok).length;$('#yChk').hidden=!chk;$('#yChk').textContent=`黄色の${chk}項目は毎年変わります。内容を確認して「確認した」を押してください。`;
+  $('#yItems').innerHTML=Y.items.map((it,i)=>{const auto=!!it.a,val=it.ov!=null?it.ov:auto?autoLines(t,it).join('\n'):it.v;const rows=Math.max(1,val.split('\n').length);
+    return `<div class="yit${it.c&&!it.ok?' need':''}" data-i="${i}"><div class="row"><input class="yk" value="${esc(it.k)}" aria-label="項目名"><span style="flex:1"></span>${auto?`<span class="ytag">${it.ov!=null?'手で書き換え中':'自動'}</span>`:''}${it.c&&!it.ok?'<button data-ok>確認した</button>':''}<button data-up aria-label="上へ">↑</button><button data-dn aria-label="下へ">↓</button><button data-x aria-label="消す">×</button></div>
+      <textarea class="yv" rows="${rows}" aria-label="${esc(it.k)}"${auto&&it.ov==null?' data-auto':''}>${esc(val)}</textarea>${auto&&it.ov!=null?'<button data-auto-back class="ylink">自動に戻す</button>':''}${auto&&it.ov==null&&(it.a==='venue'||it.a==='rep')?`<label class="note" style="display:block;margin-top:4px">下に足す行<input class="yex" value="${esc(it.v)}"></label>`:''}</div>`}).join('');
+  $('#y-notes').value=Y.notes;
+  const y=yearOf(I.date);$('#yYearBtn').textContent=`${y}年の要項を全部まとめてPDF`;
+  renderYokoMail();renderYokoPrev()}
+function renderYokoPrev(){$('#yPrev').innerHTML=yokoSvg(T).str.replace('<svg ','<svg style="width:100%;height:auto" ')}
+function yokoMail(){const Y=ensureYoko(T,false),I=T.info,P=pairOf(T);const sub=`第${I.kai}回 ${Y.name}　大会開催要項`;const dl=autoLines(T,{a:'deadline'})[0];
+  const body=`加盟店各位\n\nお疲れさまです。\n${fmtDate(P.q.d)||''}　第${I.kai}回 ${Y.name}の大会開催要項をPDFで添付しますので、店内掲示と選手へのご案内をお願いいたします。\n\n申込締切：${dl.replace(/　これ以降の申込不可$/,'')}\n${shareLine()}\nよろしくお願いいたします。\n\n${db.office.name}`;return{sub,body}}
+function renderYokoMail(){const Y=T.yoko;if(!Y)return;if(!Y.mail)Y.mail=db.contacts.map(c=>c.email);const names=db.contacts.filter(c=>Y.mail.includes(c.email)).map(c=>c.name);
+  $('#yTo').innerHTML=names.length?esc(names.length>3?`${names.slice(0,3).join('、')} ほか${names.length-3}件`:names.join('、'))+'<span class="cv">▾</span>':'<span class="ph">選んでください（メール名簿から）</span><span class="cv">▾</span>';
+  $('#yBcc').checked=Y.bcc!==false;const to=db.contacts.filter(c=>Y.mail.includes(c.email)).map(c=>c.email);const{sub,body}=yokoMail();
+  const q=(Y.bcc!==false?['bcc='+to.map(encodeURIComponent).join(',')]:[]).concat(['subject='+encodeURIComponent(sub),'body='+encodeURIComponent(body)]).join('&');
+  $('#yLink').innerHTML=to.length?`<a class="mlink" href="mailto:${Y.bcc!==false?'':to.map(encodeURIComponent).join(',')}?${q}"><button tabindex="-1">② メールを開く（${to.length}件）</button></a>`:'<span class="note" style="margin:0">送り先を選ぶと「② メールを開く」が出ます</span>'}
+const yokoFile=t=>`${`第${t.info.kai}回${t.yoko?t.yoko.name:''}`.replace(/[^\p{L}\p{N} _.-]/gu,'')}大会開催要項.pdf`;
+async function pdfOf(pages){const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});for(let i=0;i<pages.length;i++)addPages(pdf,await canvasOf(pages[i]),i===0);return pdf.output('blob')}
+async function savePdf(pages,name){if(!window.jspdf){toast('PDF機能を準備中です。少し待ってもう一度');return}try{const b=await pdfOf(pages);if(!dl){toast('この画面ではファイルを保存できません');return}await dl.save({filename:name,data:b});toast('PDFを保存しました')}catch(e){console.error(e);toast('PDFを保存できませんでした')}}
+$('#yPdf').onclick=()=>savePdf([yokoSvg(T)],yokoFile(T));
+$('#yPdf2').onclick=()=>$('#yPdf').click();
+$('#yPng').onclick=()=>makePng(yokoSvg(T)).catch(()=>toast('画像を作れませんでした'));
+$('#yCopy').onclick=async()=>{const{sub,body}=yokoMail();try{await navigator.clipboard.writeText(`件名：${sub}\n\n${body}`);toast('文面をコピーしました')}catch(e){toast('コピーできませんでした')}};
+$('#yTo').onclick=()=>{const Y=T.yoko;openPicker({title:'送り先（複数選べます）',multi:true,options:()=>db.contacts.map(c=>({v:c.email,label:c.person?`${c.name}（${c.person}）`:c.name})),value:()=>Y.mail,onPick:em=>{Y.mail=Y.mail.includes(em)?Y.mail.filter(x=>x!==em):[...Y.mail,em];save()},onClose:()=>renderYokoMail()})};
+$('#yBcc').onchange=e=>{T.yoko.bcc=e.target.checked;save();renderYokoMail()};
+const yEd=(fn,full)=>{fn(T.yoko);save();full?renderYoko():renderYokoPrev()};
+$('#y-pre').oninput=e=>yEd(Y=>Y.pre=e.target.value);$('#y-sub').oninput=e=>yEd(Y=>Y.sub=e.target.value);$('#y-notes').oninput=e=>yEd(Y=>Y.notes=e.target.value);
+$('#y-name').oninput=e=>yEd(Y=>{Y.name=e.target.value;$('#y-ttl').textContent=`第${T.info.kai}回 ${Y.name}`});
+$('#y-time').oninput=e=>yEd(Y=>Y.time=e.target.value.trim());
+$('#y-two').onchange=e=>yEd(Y=>Y.two=e.target.checked,1);
+$('#y-fd').onchange=e=>yEd(Y=>Y.fd=e.target.value,1);
+$('#y-fdR').onclick=()=>yEd(Y=>{Y.fd='';Y.fv=''},1);
+$('#yItems').addEventListener('input',e=>{const r=e.target.closest('[data-i]');if(!r)return;const it=T.yoko.items[+r.dataset.i];
+  if(e.target.classList.contains('yk'))it.k=e.target.value;else if(e.target.classList.contains('yex'))it.v=e.target.value;
+  else if(e.target.classList.contains('yv')){if(it.a)it.ov=e.target.value;else it.v=e.target.value;if(it.c)it.ok=true;e.target.rows=Math.max(1,e.target.value.split('\n').length)}
+  save();renderYokoPrev()});
+$('#yItems').addEventListener('focusout',e=>{if(e.target.matches('.yv[data-auto]')||e.target.classList.contains('yex'))setTimeout(()=>{if(!busy())renderYoko()},50)});
+$('#yItems').addEventListener('click',e=>{const r=e.target.closest('[data-i]');if(!r)return;const L=T.yoko.items,i=+r.dataset.i;
+  if(e.target.closest('[data-ok]'))L[i].ok=true;else if(e.target.closest('[data-x]'))L.splice(i,1);else if(e.target.closest('[data-up]')){if(i>0)[L[i-1],L[i]]=[L[i],L[i-1]]}else if(e.target.closest('[data-dn]')){if(i<L.length-1)[L[i+1],L[i]]=[L[i],L[i+1]]}else if(e.target.closest('[data-auto-back]'))delete L[i].ov;else return;save();renderYoko()});
+$('#yAdd').onclick=()=>{T.yoko.items.splice(Math.max(0,T.yoko.items.findIndex(x=>x.a==='deadline')),0,{k:'新しい項目',a:'',v:'',c:false,ok:true});save();renderYoko()};
+let yResetArm=0;$('#yReset').onclick=e=>{if(!yResetArm){yResetArm=1;e.target.textContent='書き換えた所が消えます。もう一度押す';setTimeout(()=>{yResetArm=0;e.target.textContent='雛形から作り直す'},3000);return}yResetArm=0;e.target.textContent='雛形から作り直す';const m=T.yoko&&T.yoko.mail;T.yoko=buildYoko(T);if(m)T.yoko.mail=m;save();renderYoko();toast('作り直しました')};
+['apply','host','time'].forEach(k=>{const el=$('#yc-'+k);el.oninput=()=>{db.ycfg[k]=el.value;save();renderYokoPrev()}});
+function renderYcfg(){['apply','host','time','foot'].forEach(k=>{const el=$('#yc-'+k);if(el&&document.activeElement!==el)el.value=db.ycfg[k]})}
+
+/* 1年分まとめて：予定表のその年の中部の大会（決勝の日は予選の要項に入るので除く）。アプリにある大会はその要項を使う */
+function yearTourns(y){const out=[],seen=new Set();
+  SCH().filter(e=>yearOf(e.d)===y&&!isFinal(e.n)).forEach(e=>{const tp=tplFor(e.n);if(!tp)return;const key=tp.id==='kyu'?'kyu':tp.id+e.d;if(seen.has(key))return;seen.add(key);
+    let t=Object.values(db.list).find(x=>x.info.date===e.d&&nk(x.info.series)===nk(e.n));
+    if(!t)t={info:{series:e.n,kai:e.k?+e.k:(tp.kai+(y-2026)),date:e.d,venue:e.v,title:''}};ensureYoko(t,false);out.push(t)});
+  return out.sort((a,b)=>a.info.date.localeCompare(b.info.date))}
+async function yearPdf(y){const L=yearTourns(y);if(!L.length){toast(`${y}年の大会が予定表にありません`);return}toast(`${L.length}大会の要項を作っています…`);await savePdf(L.map(yokoSvg),`${y}年 中部支部キャロム 大会開催要項.pdf`)}
+$('#yYearBtn').onclick=()=>yearPdf(yearOf(T.info.date));
+
+/* ---------- 年間スケジュールタブ ---------- */
+let calY=null;const calSrc=new Set(['chubu','zc','rel','shiz']);
+const allYears=()=>[...new Set([...SCH().map(e=>yearOf(e.d)),...EXT.filter(x=>x.d).map(x=>yearOf(x.d))])].sort();
+function calRows(y){const R=[];SCH().forEach((e,i)=>{if(yearOf(e.d)===y)R.push({d:e.d,d2:e.d2||'',n:e.n,k:e.k,v:e.v,src:'chubu',i,e})});
+  EXT.forEach(x=>{if(x.d&&yearOf(x.d)===y)R.push({d:x.d,d2:x.d2,n:x.n,v:x.v||'',src:x.src})});return R.sort((a,b)=>a.d.localeCompare(b.d)||(a.src==='chubu'?-1:1))}
+function renderCal(){const ys=allYears();if(!calY){const now=new Date();calY=now.getMonth()>=10?now.getFullYear()+1:now.getFullYear();if(!ys.includes(calY))calY=ys[ys.length-1]}
+  $('#cYears').innerHTML=ys.map(y=>`<button data-y="${y}" aria-pressed="${y===calY}">${y}年</button>`).join('');
+  $('#cSrc').innerHTML=Object.entries(SRCN).map(([k,l])=>`<button data-s="${k}" aria-pressed="${calSrc.has(k)}" class="src-${k}">${l}</button>`).join('');
+  $('#cYoko').textContent=`${calY}年の要項を全部まとめてPDF`;$('#cPoster').textContent=`${calY}年のスケジュール表（ポスター）PDF`;
+  const R=calRows(calY).filter(r=>calSrc.has(r.src));let h='',mo=0;const today=ymdOf(new Date());
+  R.forEach(r=>{const m=+r.d.slice(5,7);if(m!==mo){mo=m;h+=`<h3 class="cm">${m}月</h3>`}
+    const fin=r.src==='chubu'&&isFinal(r.n),tp=r.src==='chubu'&&tplFor(r.n);const sub=r.e?(fin?`決勝${r.e.s?'　シード '+r.e.s+'選手':''}`:r.e.w?`${r.e.wl||'前年度優勝者'}　${r.e.w}`:''):'';
+    h+=`<div class="cr src-${r.src}${r.d<today?' past':''}"><b class="cd">${mdRange(r.d,r.d2).replace(/^\d+月/,'')}<small>（${wdOf(r.d)}）</small></b><span class="cn"><span>${r.k&&!fin?'第'+esc(r.k)+'回 ':''}${esc(r.n)}</span>${sub?`<small>${esc(sub)}</small>`:''}</span><span class="cv2">${esc(r.v||'')}</span>${r.src==='chubu'?`<button data-open="${r.i}">${tp&&!fin?'要項・運営':'開く'}</button>`:`<span class="ctag">${SRCN[r.src]}</span>`}</div>`});
+  $('#cList').innerHTML=h||'<p class="note">この年の予定はまだありません。</p>';renderSchEd();applyRO()}
+$('#cYears').onclick=e=>{const b=e.target.closest('[data-y]');if(b){calY=+b.dataset.y;renderCal()}};
+$('#cSrc').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s;calSrc.has(k)?calSrc.delete(k):calSrc.add(k);renderCal()};
+/* 予定表の大会を開く：アプリの大会になければ作って、要項タブへ */
+function openSched(e){const f=isFinal(e.n);let t=Object.values(db.list).find(x=>x.info.date===e.d&&nk(x.info.series)===nk(e.n));
+  if(!t&&f){const b=baseName(e.n);t=Object.values(db.list).find(x=>nk(x.info.series)===b&&x.info.date&&x.info.date<e.d&&near(x.info.date,e.d,45))}
+  if(!t){if(RO){toast('この大会はまだ作られていません');return}const tp=tplFor(e.n);t=blank({series:e.n,kai:e.k?+e.k:(nextKai(e.n)||tp?.kai||1),date:e.d,venue:optPick('venues',e.v)});db.list[t.id]=t;T=t;const o=ops();const k=kindOf(e.n);if(k)o.kind=optPick('kinds',k);toast('大会を作りました')}
+  T=t;db.cur=t.id;save();renderAll();tab(f?'entry':'yoko')}
+$('#cList').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openSched(SCH()[+b.dataset.open])});
+$('#cYoko').onclick=()=>yearPdf(calY);
+
+/* スケジュール表（ポスター） */
+function posterSvg(y){const W=PW,x0=24;const cols=[['月',34],['日',50],['回',38],['大会名',300],['服装',40],['OP/アマ',50],['会場',90],['全日本・他地区',110]];
+  const ev=SCH().filter(e=>yearOf(e.d)===y).sort((a,b)=>a.d.localeCompare(b.d));
+  const oth=EXT.filter(x=>x.d&&yearOf(x.d)===y&&x.src==='zc');
+  let s='',yy=54;s+=T_(W/2,yy,`${y}年　中部支部キャロムスケジュール`,26,'text-anchor="middle" font-weight="700"');yy+=26;
+  const X=[];let cx=x0;cols.forEach(c=>{X.push(cx);cx+=c[1]});const TW=cx-x0;
+  s+=`<rect x="${x0}" y="${yy}" width="${TW}" height="28" fill="#0c5a3a"/>`;cols.forEach((c,i)=>{s+=T_(X[i]+c[1]/2,yy+19,c[0],fit(c[0],12,c[1]-4,1),'text-anchor="middle" font-weight="700" style="fill:#fff"')});yy+=28;
+  const RH=31;for(let m=1;m<=12;m++){const L=ev.filter(e=>+e.d.slice(5,7)===m);const O=oth.filter(x=>+x.d.slice(5,7)===m);if(!L.length&&!O.length)continue;
+    const n=Math.max(L.length,1,Math.ceil(O.length*0.6));const top=yy;if(m%2)s+=`<rect x="${x0}" y="${top}" width="${TW}" height="${n*RH}" fill="#f1f6f3"/>`;
+    s+=T_(X[0]+cols[0][1]/2,top+n*RH/2+6,`${m}月`,14,'text-anchor="middle" font-weight="700"');
+    L.forEach((e,i)=>{const ry=top+i*RH,f=isFinal(e.n);const sub=f?(`（兼代表決定戦）${e.s?'　シード　'+e.s+'選手':''}`):e.w?`${e.wl||'前年度優勝者'}　${e.w}`:'';
+      s+=T_(X[1]+cols[1][1]/2,ry+20,mdRange(e.d,e.d2).replace(/^\d+月/,'').replace(/日$/,''),fit(mdRange(e.d,e.d2).replace(/^\d+月/,''),14,cols[1][1]-4,1),'text-anchor="middle" font-weight="700"');
+      if(!f&&e.k)s+=T_(X[2]+cols[2][1]/2,ry+20,e.k,13,'text-anchor="middle"');
+      const nm=f?'':nk(e.n);if(nm){s+=T_(X[3]+6,ry+(sub?15:20),nm,fit(nm,13.5,cols[3][1]-12,1),'font-weight="700"');if(sub)s+=T_(X[3]+10,ry+28,sub,fit(sub,10.5,cols[3][1]-16),'style="fill:#4b5a52"')}else s+=T_(X[3]+10,ry+20,sub,fit(sub,12,cols[3][1]-16),'style="fill:#4b5a52"');
+      s+=T_(X[4]+cols[4][1]/2,ry+20,e.c||(f?'B':'D'),13,'text-anchor="middle"');if(e.o)s+=T_(X[5]+cols[5][1]/2,ry+20,e.o,12,'text-anchor="middle"');
+      s+=T_(X[6]+cols[6][1]/2,ry+20,e.v||'',fit(e.v||'',13,cols[6][1]-6),'text-anchor="middle"');
+      if(i)s+=`<line x1="${X[1]}" y1="${ry}" x2="${X[7]}" y2="${ry}" stroke="#c9d3cd" stroke-width=".7"/>`});
+    const ol=O.map(x=>`${mdRange(x.d,x.d2).replace(/^\d+月/,'').replace(/日$/,'')} ${x.n.replace(/^(竹田杯|寛仁親王杯|寬仁親王牌|文部科学大臣賞)・/,'').replace(/選手権大会/,'').replace(/スリークッション/,'3C')}`);
+    let oy=top+13;ol.forEach(l=>wrap(l,9.5,cols[7][1]-8).slice(0,2).forEach(w=>{if(oy<top+n*RH-2){s+=T_(X[7]+4,oy,w,9.5,'style="fill:#4b5a52"');oy+=12}}));
+    yy+=n*RH;s+=`<line x1="${x0}" y1="${yy}" x2="${x0+TW}" y2="${yy}" stroke="#14201a" stroke-width="1"/>`}
+  const tb=80;X.slice(1).forEach(x=>{s+=`<line x1="${x}" y1="${tb}" x2="${x}" y2="${yy}" stroke="#14201a" stroke-width=".7"/>`});s+=`<rect x="${x0}" y="${tb}" width="${TW}" height="${yy-tb}" fill="none" stroke="#14201a" stroke-width="1.4"/>`;
+  yy+=24;['※　上記大会は都合により変更・中止となる場合があります。','※　テーブル・ボールの整備は各会場でお願いいたします。'].forEach(l=>{s+=T_(x0,yy,l,12);yy+=18});
+  yy+=6;db.ycfg.foot.split('\n').forEach(l=>{s+=T_(W-x0,yy,l,13,'text-anchor="end" font-weight="700"');yy+=20});
+  const h=yy+20,sc=h>PH?PH/h:1;return{str:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${PH}" viewBox="0 0 ${W} ${PH}"><rect width="100%" height="100%" fill="#fff"/>${SVGCSS}<g transform="translate(${(W*(1-sc)/2).toFixed(1)},0) scale(${sc.toFixed(4)})">${s}</g></svg>`,w:W,h:PH}}
+$('#cPoster').onclick=()=>savePdf([posterSvg(calY)],`${calY}年 中部支部キャロムスケジュール.pdf`);
+$('#cPosterPng').onclick=()=>makePng(posterSvg(calY)).catch(()=>toast('画像を作れませんでした'));
+$('#yc-foot').oninput=e=>{db.ycfg.foot=e.target.value;save()};
+
+/* 予定表の編集（事務局） */
+function renderSchEd(){const el=$('#schEd');if(!el||!$('#schEdBox').open)return;const L=SCH().map((e,i)=>({e,i})).filter(x=>yearOf(x.e.d)===calY);
+  el.innerHTML=`<table class="ros"><tr><th>日付</th><th>回</th><th>大会名</th><th>会場</th><th>服装</th><th>OP/アマ</th><th>シード</th><th>前年度優勝者</th><th></th></tr>${L.map(({e,i})=>`<tr data-i="${i}"><td><input type="date" data-k="d" value="${esc(e.d)}"></td><td><input data-k="k" value="${esc(e.k||'')}" style="width:4em"></td><td><input data-k="n" value="${esc(e.n)}" style="min-width:16em"></td><td><input data-k="v" value="${esc(e.v||'')}" style="width:7em"></td><td><input data-k="c" value="${esc(e.c||'')}" style="width:3em"></td><td><input data-k="o" value="${esc(e.o||'')}" style="width:4em"></td><td><input data-k="s" value="${esc(e.s||'')}" style="width:7em"></td><td><input data-k="w" value="${esc(e.w||'')}" style="width:9em"></td><td><button data-x aria-label="消す">×</button></td></tr>`).join('')}</table>`;
+  $('#schNext').textContent=`${calY}年をもとに${calY+1}年の予定表を作る`}
+$('#schEdBox').addEventListener('toggle',renderSchEd);
+$('#schEd').addEventListener('change',e=>{const r=e.target.closest('[data-i]');if(!r||!e.target.dataset.k)return;const x=SCH()[+r.dataset.i],k=e.target.dataset.k;x[k]=e.target.value.trim();if(k==='s'&&isFinal(x.n)){const q=SCH().find(z=>nk(z.n)===baseName(x.n)&&z.d<x.d&&near(z.d,x.d,45));if(q)q.s=x.s}SCH().sort((a,b)=>a.d.localeCompare(b.d));save();renderCal()});
+$('#schEd').addEventListener('click',e=>{if(!e.target.closest('[data-x]'))return;SCH().splice(+e.target.closest('[data-i]').dataset.i,1);save();renderCal()});
+$('#schAdd').onclick=()=>{SCH().push({d:`${calY}-01-01`,k:'',n:'新しい大会',v:'',c:'D',o:'OP'});SCH().sort((a,b)=>a.d.localeCompare(b.d));save();renderCal()};
+/* 次の年：同じ月の同じ「第○日曜」に移し、回を＋1。シード・優勝者は空にする */
+$('#schNext').onclick=()=>{const y=calY,ny=y+1;if(SCH().some(e=>yearOf(e.d)===ny)){toast(`${ny}年の予定はもうあります`);return}
+  const mv=s=>{if(!s)return'';const[,m,d]=s.split('-').map(Number);const dt=new Date(y,m-1,d),wd=dt.getDay(),nth=Math.ceil(d/7);let x=new Date(ny,m-1,1);while(x.getDay()!==wd)x.setDate(x.getDate()+1);x.setDate(x.getDate()+7*(nth-1));if(x.getMonth()!==m-1)x.setDate(x.getDate()-7);return ymdOf(x)};
+  SCH().filter(e=>yearOf(e.d)===y).forEach(e=>{const n={...e,d:mv(e.d),k:e.k?String(+e.k+1):''};if(e.d2)n.d2=addDays(n.d,(new Date(e.d2)-new Date(e.d))/864e5);delete n.s;delete n.w;delete n.wl;SCH().push(n)});
+  SCH().sort((a,b)=>a.d.localeCompare(b.d));calY=ny;save();renderCal();toast(`${ny}年の予定表（案）を作りました。日付を確認してください`)};
+
 /* ===== 共有（Firebase）：事務局はGoogleログインで書き込み、他の人は共通パスワードで閲覧のみ ===== */
 const FB_CONFIG={apiKey:"AIzaSyD_FkyYnlBAjnFK-pIHbw_7HINT6VqQPl8",authDomain:"chubu-carom.firebaseapp.com",projectId:"chubu-carom",storageBucket:"chubu-carom.firebasestorage.app",messagingSenderId:"1022558627052",appId:"1:1022558627052:web:809edb5827b4f380ddf1c9"};
 const VIEWER='etsuran@chubu-carom.web.app';
 const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
 const clean=o=>JSON.parse(JSON.stringify(o??null));
-const pubOf=()=>clean({opts:db.opts,office:db.office,caution:db.caution,hc:db.hc||[],org:db.org||ORG});
+const pubOf=()=>clean({opts:db.opts,office:db.office,caution:db.caution,hc:db.hc||[],org:db.org||ORG,sched:db.sched,ycfg:db.ycfg});
 const privOf=()=>clean({contacts:db.contacts||[],players:db.players||[]});
 const shareUrl=t=>location.origin+location.pathname+'#t='+t.id;
 const onWeb=()=>typeof firebase!=='undefined'&&!!fdb;
@@ -702,7 +1003,7 @@ async function pushAll(){if(!fdb||!ADMIN)return;try{const b=fdb.batch();let n=0;
   if(n)await b.commit();setSync('共有に保存しました')}catch(e){console.error(e);SYNCED={};setSync('保存できませんでした（通信を確認してください）')}}
 const busy=()=>{const a=document.activeElement;return !!PK||!!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&!a.disabled)};
 function rerender(){pendingRender=false;if(!db.list[db.cur])db.cur=Object.keys(db.list)[0];T=db.list[db.cur];if(!T)return;const on=(document.querySelector('.panel.on')||{id:'p-entry'}).id.slice(2);
-  syncDerived();renderList();renderInfo();renderOps();renderShare();if(on==='entry')renderEntry();if(on==='master')renderMaster()}
+  syncDerived();renderList();renderInfo();renderOps();renderShare();renderYcfg();if(on==='entry')renderEntry();if(on==='master')renderMaster();if(on==='yoko')renderYoko();if(on==='cal')renderCal()}
 function applyRemote(){if(!RO)try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}if(busy())pendingRender=true;else rerender()}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender&&!busy())rerender()},60));
 function rekey(){Object.keys(db.list).forEach(id=>{if(id.length>=20)return;const t=db.list[id];const nid=uid();t.id=nid;db.list[nid]=t;delete db.list[id];if(db.cur===id)db.cur=nid})}
@@ -722,11 +1023,11 @@ async function startAdmin(){setSync('読み込み中…');hideGate();
   catch(e){console.error(e);ADMIN=false;setSync('');try{await fauth.signOut()}catch(_){}showGate('このGoogleアカウントには書き込みの権限がありません')}}
 async function startViewer(){setSync('読み込み中…');hideGate();RO=true;ADMIN=false;document.body.classList.add('ro');
   try{const pub=await fdb.doc('config/public').get();const ts=await fdb.collection('tournaments').get();
-    db={cur:null,list:{},org:ORG,opts:db.opts,office:db.office,caution:db.caution,hc:db.hc,contacts:[],players:[]};
+    db={cur:null,list:{},org:ORG,opts:db.opts,office:db.office,caution:db.caution,hc:db.hc,sched:db.sched,ycfg:db.ycfg,contacts:[],players:[]};
     if(pub.exists){Object.assign(db,pub.data());SYNCED.pub=stable(pub.data())}
     ts.forEach(d=>{db.list[d.id]=d.data();SYNCED['t:'+d.id]=stable(d.data())});
     if(!Object.keys(db.list).length){setSync('まだ大会がありません');setAuthUI();return}
-    pickShared();setAuthUI();listen(false);rerender();tab(lastTab==='master'?'entry':lastTab);setSync('閲覧のみ（書き込みは事務局だけ）')}
+    pickShared();setAuthUI();listen(false);rerender();tab(lastTab==='master'?'yoko':lastTab);setSync('閲覧のみ（書き込みは事務局だけ）')}
   catch(e){console.error(e);RO=false;document.body.classList.remove('ro');try{await fauth.signOut()}catch(_){}showGate('読み込めませんでした。パスワードか通信を確認してください')}}
 function showGate(msg){$('#gate').hidden=false;$('#gMsg').textContent=msg||'';setTimeout(()=>$('#gPw').focus(),50)}
 function hideGate(){$('#gate').hidden=true}
@@ -741,8 +1042,8 @@ $('#shareBtn').onclick=()=>{if(!ADMIN){toast('事務局としてログインす�
 $('#shareCopy').onclick=async()=>{try{await navigator.clipboard.writeText(shareUrl(T));toast('リンクをコピーしました')}catch(e){$('#shareUrl').select()}};
 function renderShare(){const on=!!(T.share&&ADMIN);$('#shareUrl').hidden=!on;$('#shareCopy').hidden=!on;$('#shareBtn').hidden=on;if(on)$('#shareUrl').value=shareUrl(T);$('#shareRow').style.display=ADMIN?'':'none';const vp=$('#vpCard');if(vp)vp.style.display=ADMIN?'':'none'}
 /* 閲覧のみの画面：入力欄とボタンを使えなくする（タブ・大会の切替・保存系は残す） */
-const RO_OK=new Set(['ePdf','ePng','eXlsx','o-png','o-cau','o-xlsx','m-pdf','authBtn','tList','pkDone','ovSave','ovClose']);
-function applyRO(){if(!RO)return;document.querySelectorAll('main input,main textarea,main select,main button,#tourn button').forEach(el=>{if(!RO_OK.has(el.id)&&!el.closest('#tabs')&&!el.disabled)el.disabled=true})}
+const RO_OK=new Set(['yPdf','yPng','yYearBtn','cYoko','cPoster','cPosterPng','ePdf','ePng','eXlsx','o-png','o-cau','o-xlsx','m-pdf','authBtn','tList','pkDone','ovSave','ovClose']);
+function applyRO(){if(!RO)return;document.querySelectorAll('main input,main textarea,main select,main button,#tourn button').forEach(el=>{if(!RO_OK.has(el.id)&&!el.closest('#tabs')&&!el.closest('#cYears,#cSrc')&&!el.dataset.open&&!el.disabled)el.disabled=true})}
 new MutationObserver(()=>{if(RO)applyRO()}).observe(document.querySelector('main'),{childList:true,subtree:true});
 /* 共通パスワードの設定（事務局だけ） */
 $('#vpSet').onclick=async()=>{const nw=$('#vpNew').value,cur=$('#vpCur').value;if(nw.length<6){toast('パスワードは6文字以上にしてください');return}
@@ -755,8 +1056,8 @@ if(typeof firebase!=='undefined'){try{firebase.initializeApp(FB_CONFIG);fauth=fi
   fauth.onAuthStateChanged(u=>{if(!u){ADMIN=false;if(RO){RO=false;document.body.classList.remove('ro');location.reload();return}setAuthUI();showGate();return}
     if(u.email===VIEWER)startViewer();else if(!u.isAnonymous)startAdmin();else fauth.signOut()})}catch(e){console.error(e);fdb=null}}
 if(!fdb){$('#shareRow').style.display='none';const vp=$('#vpCard');if(vp)vp.style.display='none'}
-function renderAll(){syncDerived();renderList();renderInfo();renderOps();renderShare();applyRO();if($('#p-entry').classList.contains('on'))renderEntry()}
-renderAll();save();tab('entry');
+function renderAll(){syncDerived();renderList();renderInfo();renderOps();renderShare();renderYcfg();if($('#p-entry').classList.contains('on'))renderEntry();if($('#p-yoko').classList.contains('on'))renderYoko();if($('#p-cal').classList.contains('on'))renderCal();applyRO()}
+renderAll();save();tab('yoko');
 }
 </script>
 </body>
