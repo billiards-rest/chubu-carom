@@ -191,6 +191,9 @@ pre.rules{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:1
 .lst{display:grid;gap:6px}
 .lst div{display:flex;gap:6px}
 .lst button{padding:0 12px}
+.st{display:grid;grid-template-columns:minmax(6em,1fr) minmax(8em,1fr) minmax(10em,2fr) auto;gap:6px;align-items:center;margin-bottom:6px}
+.st.h{font-size:12px;color:var(--mut);margin-bottom:2px}
+@media(max-width:640px){.st{grid-template-columns:1fr auto;border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px}.st [data-k=name]{grid-column:1/3;font-weight:700}.st .sa{grid-column:1/3;order:4}.st.h{display:none}}
 table.ros{border-collapse:collapse;width:100%}
 .ros td,.ros th{padding:4px;border-bottom:1px solid var(--line);text-align:left}
 .ros th{font-size:13px;color:var(--mut)}
@@ -249,7 +252,7 @@ table.et{border-collapse:collapse;width:100%;font-size:15px}
 .src-chubu{border-left-color:var(--felt)!important}.src-zc{border-left-color:#c8331f!important}.src-zp{border-left-color:#2b6cb0!important}.src-zs{border-left-color:#6b46c1!important}.src-tokai{border-left-color:#2c7a7b!important}.src-shiz{border-left-color:#d69e2e!important}.src-rel{border-left-color:#8a968f!important}
 #cSrc button{border-left-width:6px}
 @media(max-width:600px){.cr{grid-template-columns:4.4em minmax(0,1fr) auto}.cr .cv2{display:none}}
-body.ro #yReset,body.ro #yMailCard,body.ro #yAdd,body.ro #ycfg,body.ro .yit [data-ok],body.ro .yit [data-up],body.ro .yit [data-dn],body.ro .yit [data-x]{display:none!important}
+body.ro #yReset,body.ro #yMailCard,body.ro #yAdd,body.ro #ycfg,body.ro #stAdd,body.ro #stEd [data-x],body.ro .yit [data-ok],body.ro .yit [data-up],body.ro .yit [data-dn],body.ro .yit [data-x]{display:none!important}
 </style>
 <section class="panel" id="p-cal">
   <div class="card"><div class="row"><h2 style="flex:1;margin:0">スケジュール作成</h2><div class="chips" id="cYears"></div></div>
@@ -347,6 +350,9 @@ body.ro #yReset,body.ro #yMailCard,body.ro #yAdd,body.ro #ycfg,body.ro .yit [dat
     <div class="row"><input type="password" id="vpNew" placeholder="新しい共通パスワード" autocomplete="new-password" style="flex:1;min-width:180px"><span id="vpCurW"><input type="password" id="vpCur" placeholder="前のパスワード" autocomplete="off"></span><button class="pri" id="vpSet">設定する</button></div>
     <p class="note">2回目以降に変えるときは、前のパスワードも入れてください。</p></div>
   <div class="card" id="hcCard"><h2>ハンディ表（試合点）</h2><p class="note" style="margin:0 0 10px">「エントリー・組分け」の試合点で選べます。大会名に表の名前が入っている大会では、最初からこの表が使われます。</p><div id="hcEd"></div><button id="hcNew" style="margin-top:10px">＋ ハンディ表を追加</button></div>
+  <div class="card" id="stCard"><h2>加盟店（協会加盟のお店）</h2>
+    <p class="note" style="margin:0 0 10px">お店の電話番号・住所の控えです。書き換えるとすぐ保存されます。</p>
+    <div id="stEd"></div><button id="stAdd" style="margin-top:10px">＋ お店を追加</button></div>
   <div class="card" id="ctCard"><h2>メール名簿</h2>
     <p class="note" style="margin:0 0 10px">担当者を入れておくと、宛先が1件のときのメールが「ビリヤードJIN　○○様」で始まります（空なら「○○　御中」）。</p>
     <label class="note" style="display:block;margin:0">まとめて貼り付け（1行に1件、「店名 &lt;アドレス&gt;,担当者」の形。担当者は省略可）<textarea id="ctPaste" rows="4" style="margin-top:4px"></textarea></label>
@@ -481,7 +487,7 @@ $('#f-date').onchange=e=>{T.info.date=e.target.value;commit()};
 $('#f-series').addEventListener('input',e=>{T.info.series=e.target.value.trim();syncDerived();save();$('#ttl').textContent=titleOf(T);renderList();opsTotals()});
 $('#f-series').addEventListener('change',()=>{const k=nextKai(T.info.series);if(k&&T.info.kai<=1){T.info.kai=k;commit()}});
 $('#f-n').addEventListener('input',e=>{T.n=nk(e.target.value);save()});
-function renderMaster(){renderOffice();renderHc();$('#ctEd').innerHTML=(db.contacts.length?'<div class="row note" style="margin:0"><span style="flex:1;min-width:120px">店名・名前</span><span style="flex:1;min-width:100px">担当者</span><span style="flex:2;min-width:180px">メールアドレス</span><span style="width:44px"></span></div>':'')+db.contacts.map((c,i)=>`<div class="row" data-i="${i}"><input data-k="name" value="${esc(c.name)}" aria-label="店名・名前" style="flex:1;min-width:120px"><input data-k="person" value="${esc(c.person||'')}" placeholder="担当者" aria-label="担当者" style="flex:1;min-width:100px"><input data-k="email" type="email" value="${esc(c.email)}" aria-label="メールアドレス" style="flex:2;min-width:180px"><button data-x aria-label="消す">×</button></div>`).join('')||'<p class="note">まだありません。</p>';$('#off-org').value=db.org||ORG;const L=[['venues','会場'],['operators','運営担当'],['kinds','種目'],['feePrices','会費の単価'],['venuePrices','会場費の単価'],['opRates','運営費の時給'],['incItems','その他の収入'],['expItems','その他の支出'],['noteItems','連絡事項']];
+function renderMaster(){renderOffice();renderHc();renderStores();$('#ctEd').innerHTML=(db.contacts.length?'<div class="row note" style="margin:0"><span style="flex:1;min-width:120px">店名・名前</span><span style="flex:1;min-width:100px">担当者</span><span style="flex:2;min-width:180px">メールアドレス</span><span style="width:44px"></span></div>':'')+db.contacts.map((c,i)=>`<div class="row" data-i="${i}"><input data-k="name" value="${esc(c.name)}" aria-label="店名・名前" style="flex:1;min-width:120px"><input data-k="person" value="${esc(c.person||'')}" placeholder="担当者" aria-label="担当者" style="flex:1;min-width:100px"><input data-k="email" type="email" value="${esc(c.email)}" aria-label="メールアドレス" style="flex:2;min-width:180px"><button data-x aria-label="消す">×</button></div>`).join('')||'<p class="note">まだありません。</p>';$('#off-org').value=db.org||ORG;const L=[['venues','会場'],['operators','運営担当'],['kinds','種目'],['feePrices','会費の単価'],['venuePrices','会場費の単価'],['opRates','運営費の時給'],['incItems','その他の収入'],['expItems','その他の支出'],['noteItems','連絡事項']];
   $('#optEd').innerHTML=L.map(([k,t])=>`<div class="card" style="margin:0"><h2 style="font-size:18px">${t}の選択肢</h2><div class="lst" data-k="${k}">${db.opts[k].map((v,i)=>`<div><input value="${esc(v)}" data-i="${i}" aria-label="${t}"><button data-d="${i}" aria-label="消す">×</button></div>`).join('')}<button data-a>＋ 追加</button></div></div>`).join('')}
 $('#ctAdd').onclick=()=>{let n=0,u=0;$('#ctPaste').value.split(/\n/).forEach(line=>{const m=/^\s*[,、]?\s*(.*?)\s*<\s*([^<>\s]+@[^<>\s]+)\s*>\s*[,、]?\s*(.*)$/.exec(line)||(/^\s*([^\s<>,@]+@[^\s<>,]+)\s*[,、]?\s*(.*)$/.exec(line)&&[0,'',RegExp.$1,RegExp.$2]);if(!m)return;
     const email=m[2].trim(),name=(m[1]||'').replace(/^"|"$/g,'').trim()||email,person=(m[3]||'').replace(/[,、]+$/,'').replace(/様$/,'').trim();
@@ -1041,7 +1047,7 @@ const FB_CONFIG={apiKey:"AIzaSyD_FkyYnlBAjnFK-pIHbw_7HINT6VqQPl8",authDomain:"ch
 const VIEWER='etsuran@chubu-carom.web.app';
 const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
 const clean=o=>JSON.parse(JSON.stringify(o??null));
-const pubOf=()=>clean({opts:db.opts,office:db.office,caution:db.caution,hc:db.hc||[],org:db.org||ORG,sched:db.sched,ycfg:db.ycfg});
+const pubOf=()=>clean({opts:db.opts,office:db.office,caution:db.caution,hc:db.hc||[],org:db.org||ORG,sched:db.sched,ycfg:db.ycfg,stores:db.stores});
 const privOf=()=>clean({contacts:db.contacts||[],players:db.players||[]});
 const shareUrl=t=>location.origin+location.pathname+'#t='+t.id;
 const onWeb=()=>typeof firebase!=='undefined'&&!!fdb;
@@ -1077,7 +1083,7 @@ async function startAdmin(){setSync('読み込み中…');hideGate();
   catch(e){console.error(e);ADMIN=false;setSync('');try{await fauth.signOut()}catch(_){}showGate('このGoogleアカウントには書き込みの権限がありません')}}
 async function startViewer(){setSync('読み込み中…');hideGate();RO=true;ADMIN=false;document.body.classList.add('ro');
   try{const pub=await fdb.doc('config/public').get();const ts=await fdb.collection('tournaments').get();
-    db={cur:null,list:{},org:ORG,opts:db.opts,office:db.office,caution:db.caution,hc:db.hc,sched:db.sched,ycfg:db.ycfg,contacts:[],players:[]};
+    db={cur:null,list:{},org:ORG,opts:db.opts,office:db.office,caution:db.caution,hc:db.hc,sched:db.sched,ycfg:db.ycfg,stores:db.stores,contacts:[],players:[]};
     if(pub.exists){Object.assign(db,pub.data());SYNCED.pub=stable(pub.data())}
     ts.forEach(d=>{db.list[d.id]=d.data();SYNCED['t:'+d.id]=stable(d.data())});
     if(!Object.keys(db.list).length){setSync('まだ大会がありません');setAuthUI();return}
@@ -1099,6 +1105,13 @@ function renderShare(){const on=!!(T.share&&ADMIN);$('#shareUrl').hidden=!on;$('
 const RO_OK=new Set(['yPdf','yPng','yYearBtn','cYoko','cPoster','cPosterPng','ePdf','ePng','eXlsx','o-png','o-cau','o-xlsx','m-pdf','authBtn','tList','pkDone','ovSave','ovClose']);
 function applyRO(){if(!RO)return;document.querySelectorAll('main input,main textarea,main select,main button,#tourn button').forEach(el=>{if(!RO_OK.has(el.id)&&!el.closest('#tabs')&&!el.closest('#cYears,#cSrc')&&!el.dataset.open&&!el.disabled)el.disabled=true})}
 new MutationObserver(()=>{if(RO)applyRO()}).observe(document.querySelector('main'),{childList:true,subtree:true});
+/* 加盟店（協会加盟のお店）の電話・住所 */
+const STORES0=[{name:'いぐち',tel:'052-801-5668',addr:'名古屋市天白区池場2丁目'},{name:'JIN',tel:'052-796-2621',addr:'名古屋市守山区川宮町6'},{name:'Dr.CAROM',tel:'052-909-6911',addr:'名古屋市北区丸新町434'},{name:'コメット',tel:'058-234-8784',addr:'岐阜市折立812'},{name:'REST',tel:'0593-29-7772',addr:'三重県四日市市'}];
+if(!Array.isArray(db.stores))db.stores=JSON.parse(JSON.stringify(STORES0));
+function renderStores(){const el=$('#stEd');if(!el)return;el.innerHTML='<div class="st h"><span>店名</span><span>電話番号</span><span>住所</span><span></span></div>'+db.stores.map((x,i)=>`<div class="st" data-i="${i}"><input data-k="name" value="${esc(x.name||'')}" aria-label="店名"><input data-k="tel" type="tel" value="${esc(x.tel||'')}" aria-label="電話番号"><input class="sa" data-k="addr" value="${esc(x.addr||'')}" aria-label="住所"><span class="row" style="gap:4px;flex-wrap:nowrap">${x.tel?`<a href="tel:${esc(x.tel.replace(/[^0-9+]/g,''))}"><button tabindex="-1" aria-label="電話する">📞</button></a>`:''}<button data-x aria-label="消す">×</button></span></div>`).join('')}
+$('#stEd').addEventListener('change',e=>{const r=e.target.closest('[data-i]');if(!r||!e.target.dataset.k)return;db.stores[+r.dataset.i][e.target.dataset.k]=e.target.value.trim();save();renderStores()});
+$('#stEd').addEventListener('click',e=>{if(!e.target.closest('[data-x]'))return;const i=+e.target.closest('[data-i]').dataset.i;if(!confirm(`${db.stores[i].name||'このお店'} を消しますか？`))return;db.stores.splice(i,1);save();renderStores()});
+$('#stAdd').onclick=()=>{db.stores.push({name:'',tel:'',addr:''});save();renderStores();const l=$('#stEd').querySelectorAll('[data-k=name]');l[l.length-1].focus()};
 /* 共通パスワードの設定（事務局だけ） */
 $('#vpSet').onclick=async()=>{const nw=$('#vpNew').value,cur=$('#vpCur').value;if(nw.length<6){toast('パスワードは6文字以上にしてください');return}
   let app2;try{app2=firebase.apps.find(a=>a.name==='viewer')||firebase.initializeApp(FB_CONFIG,'viewer');const a2=app2.auth();
