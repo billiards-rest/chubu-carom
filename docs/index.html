@@ -48,6 +48,7 @@ nav button i{font-style:normal;display:inline-grid;place-items:center;width:22px
 nav .sp{flex:1 0 8px}
 nav .xapp{flex:none;align-self:center;color:#fff;font-size:14px;font-weight:700;padding:8px 12px;border:1px solid rgba(255,255,255,.5);border-radius:999px;margin-left:8px;text-decoration:none;white-space:nowrap}
 html[data-app=main] #tabs [data-t=entry],html[data-app=main] #tabs [data-t=ops],html[data-app=main] #xUnei,html[data-app=unei] #tabs [data-t=cal],html[data-app=unei] #tabs [data-t=yoko],html[data-app=unei] #xMain{display:none!important}
+body[data-tab=cal] #tList,body[data-tab=cal] #tNew,body[data-tab=cal] #tCopy{display:none!important}
 body.ro #schNext,body.ro #schAdd,body.ro .sbody .sb3,body.ro #footBox{display:none!important}
 </style>
 <header>
@@ -468,7 +469,7 @@ $('#tNew').onclick=()=>{T=blank();db.list[T.id]=T;db.cur=T.id;save();renderAll()
 $('#tCopy').onclick=()=>{const o=T;const t=blank({...o.info,kai:(+o.info.kai||0)+1,date:''});if(o.ops){t.ops=JSON.parse(JSON.stringify(o.ops));t.ops.end='';t.ops.fees.forEach(f=>f.n='');t.ops.vn=''}T=t;db.list[t.id]=t;db.cur=t.id;save();renderAll();toast(`第${t.info.kai}回を作りました（人数と終了時刻は空です）`)};
 let delArm=0;$('#tDel').onclick=e=>{if(!delArm){delArm=1;e.target.textContent='本当に削除する？もう一度押す';setTimeout(()=>{delArm=0;e.target.textContent='この大会を削除'},3000);return}
   delete db.list[T.id];T=Object.values(db.list)[0]||blank();db.list[T.id]=T;db.cur=T.id;save();delArm=0;e.target.textContent='この大会を削除';renderAll()};
-let lastTab=HOME_TAB;function tab(n){if(!APP_TABS.includes(n))n=HOME_TAB;if(n!=='master')lastTab=n;$('#tourn').style.display=n==='master'||n==='cal'?'none':'';document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===n));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+n));n==='ops'?renderAll():n==='entry'?renderEntry():n==='yoko'?renderYoko():n==='cal'?renderCal():renderMaster();window.scrollTo(0,0)}
+let lastTab=HOME_TAB;function tab(n){if(!APP_TABS.includes(n))n=HOME_TAB;document.body.dataset.tab=n;if(n!=='master')lastTab=n;$('#tourn').style.display=n==='master'||n==='cal'?'none':'';document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===n));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+n));n==='ops'?renderAll():n==='entry'?renderEntry():n==='yoko'?renderYoko():n==='cal'?renderCal():renderMaster();window.scrollTo(0,0)}
 $('#tabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(b)tab(b.dataset.t)};
 function renderInfo(){syncDerived();const I=T.info;
   if(document.activeElement!==$('#f-series'))$('#f-series').value=I.series||'';
