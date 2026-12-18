@@ -49,7 +49,6 @@ nav .sp{flex:1 0 8px}
 nav .xapp{flex:none;align-self:center;color:#fff;font-size:14px;font-weight:700;padding:8px 12px;border:1px solid rgba(255,255,255,.5);border-radius:999px;margin-left:8px;text-decoration:none;white-space:nowrap}
 html[data-app=main] #tabs [data-t=entry],html[data-app=main] #tabs [data-t=ops],html[data-app=main] #xUnei,html[data-app=unei] #tabs [data-t=cal],html[data-app=unei] #tabs [data-t=yoko],html[data-app=unei] #xMain{display:none!important}
 html[data-app=main] #fNrow{display:none!important}
-body.editor #ctCard,body.editor #vpCard{display:none!important}
 body[data-tab=cal] #tList,body[data-tab=cal] #tNew,body[data-tab=cal] #tCopy{display:none!important}
 body.ro #schNext,body.ro #schAdd,body.ro .sbody .sb3,body.ro #footBox{display:none!important}
 </style>
@@ -1049,7 +1048,7 @@ $('#schNext').onclick=()=>{const y=+$('#schNext').dataset.src,ny=y+1;if(SCH().so
 /* ===== 共有（Firebase）：事務局はGoogleログインで書き込み、他の人は共通パスワードで閲覧のみ ===== */
 const FB_CONFIG={apiKey:"AIzaSyD_FkyYnlBAjnFK-pIHbw_7HINT6VqQPl8",authDomain:"chubu-carom.firebaseapp.com",projectId:"chubu-carom",storageBucket:"chubu-carom.firebasestorage.app",messagingSenderId:"1022558627052",appId:"1:1022558627052:web:809edb5827b4f380ddf1c9"};
 const VIEWER='etsuran@chubu-carom.web.app';
-/* 試用：共通パスワードの人も作る・書き換えるができる（メール名簿・選手名簿・共通パスワードの設定は事務局だけ）。やめるときは false にして、firestore.rules も戻す */
+/* 試用：共通パスワードの人も事務局と同じに全部できる。本格運用で制限するときは false にして、firestore.rules の「試用」の所も戻す */
 const VIEWER_CAN_EDIT=true;let EDITOR=false;
 const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
 const clean=o=>JSON.parse(JSON.stringify(o??null));
@@ -1059,7 +1058,7 @@ const shareUrl=t=>location.origin+location.pathname+'#t='+t.id;
 const onWeb=()=>typeof firebase!=='undefined'&&!!fdb;
 function shareLine(){return T.share&&(ADMIN||EDITOR)?`下のリンクから、この大会の内容を見られます（共通パスワードが必要です）。\n${shareUrl(T)}\n`:''}
 function setSync(m){$('#syncSt').textContent=m||''}
-function setAuthUI(){const b=$('#authBtn');if(!fdb||!(ADMIN||RO)){b.style.display='none';return}b.style.display='';b.textContent=ADMIN?'事務局（ログアウト）':EDITOR?'共通パスワード（ログアウト）':'閲覧中（ログアウト）';b.title=fauth.currentUser?fauth.currentUser.email||'':''}
+function setAuthUI(){const b=$('#authBtn');if(!fdb||!(ADMIN||RO)){b.style.display='none';return}b.style.display='';b.textContent=EDITOR?'共通パスワード（ログアウト）':ADMIN?'事務局（ログアウト）':'閲覧中（ログアウト）';b.title=fauth.currentUser?fauth.currentUser.email||'':''}
 function syncSoon(){if(!fdb||!(ADMIN||EDITOR))return;clearTimeout(syncT);setSync('保存中…');syncT=setTimeout(pushAll,700)}
 async function pushAll(){if(!fdb||!(ADMIN||EDITOR))return;try{const b=fdb.batch();let n=0;
   const put=(key,ref,val)=>{const st=stable(val);if(SYNCED[key]!==st){b.set(ref,val);SYNCED[key]=st;n++}};
@@ -1080,13 +1079,13 @@ function listen(withPriv){unsub.forEach(u=>u());unsub=[];
     if(c.type==='removed'){delete SYNCED[k];if(db.list[id]){delete db.list[id];ch=true}return}
     const v=c.doc.data(),st=stable(v);if(SYNCED[k]===st)return;SYNCED[k]=st;db.list[id]=v;ch=true});if(ch)applyRemote()},e=>console.error(e)))}
 function pickShared(){if(SHARE&&db.list[SHARE])db.cur=SHARE;else if(!db.list[db.cur]){const today=new Date().toISOString().slice(0,10);const L=Object.values(db.list).sort((a,b)=>(a.info.date||'').localeCompare(b.info.date||''));db.cur=(L.find(t=>(t.info.date||'')>=today)||L[L.length-1]||{}).id}}
-async function startAdmin(){setSync('読み込み中…');hideGate();
+async function startAdmin(viaPass){setSync('読み込み中…');hideGate();EDITOR=!!viaPass;document.body.classList.toggle('editor',EDITOR);
   try{const pub=await fdb.doc('config/public').get();const priv=await fdb.doc('config/private').get();const ts=await fdb.collection('tournaments').get();
     if(pub.exists){Object.assign(db,pub.data());SYNCED.pub=stable(pub.data())}
     if(priv.exists){Object.assign(db,priv.data());SYNCED.priv=stable(priv.data())}
     ts.forEach(d=>{db.list[d.id]=d.data();SYNCED['t:'+d.id]=stable(d.data())});
-    rekey();ADMIN=true;RO=false;document.body.classList.remove('ro');setAuthUI();listen(true);await pushAll();pickShared();rerender();toast(pub.exists?'共有のデータを読み込みました':'この端末のデータを共有に移しました')}
-  catch(e){console.error(e);ADMIN=false;setSync('');try{await fauth.signOut()}catch(_){}showGate('このGoogleアカウントには書き込みの権限がありません')}}
+    rekey();ADMIN=true;RO=false;document.body.classList.remove('ro');setAuthUI();listen(true);await pushAll();pickShared();rerender();toast(pub.exists?'共有のデータを読み込みました':'この端末のデータを共有に移しました');if(EDITOR)setSync('共通パスワードで全部使えます（試用）')}
+  catch(e){console.error(e);ADMIN=false;EDITOR=false;document.body.classList.remove('editor');setSync('');try{await fauth.signOut()}catch(_){}showGate(viaPass?'読み込めませんでした（Firebaseのルールの更新が必要です）':'このGoogleアカウントには書き込みの権限がありません')}}
 async function startViewer(){setSync('読み込み中…');hideGate();ADMIN=false;EDITOR=VIEWER_CAN_EDIT;RO=!EDITOR;document.body.classList.toggle('ro',RO);document.body.classList.toggle('editor',EDITOR);
   try{const pub=await fdb.doc('config/public').get();const ts=await fdb.collection('tournaments').get();
     db={cur:null,list:{},org:ORG,opts:db.opts,office:db.office,caution:db.caution,hc:db.hc,sched:db.sched,ycfg:db.ycfg,stores:db.stores,contacts:[],players:[]};
@@ -1132,8 +1131,8 @@ $('#vpSet').onclick=async()=>{const nw=$('#vpNew').value,cur=$('#vpCur').value;i
       const c=await a2.signInWithEmailAndPassword(VIEWER,cur);await c.user.updatePassword(nw);toast('共通パスワードを変更しました')}
     await a2.signOut();$('#vpNew').value=$('#vpCur').value=''}catch(e){console.error(e);toast(e.code==='auth/wrong-password'||e.code==='auth/invalid-credential'||e.code==='auth/invalid-login-credentials'?'前のパスワードが違います':e.code==='auth/operation-not-allowed'?'Firebaseで「メール/パスワード」のログインを有効にしてください':'設定できませんでした')}};
 if(typeof firebase!=='undefined'){try{firebase.initializeApp(FB_CONFIG);fauth=firebase.auth();fdb=firebase.firestore();
-  fauth.onAuthStateChanged(u=>{if(!u){ADMIN=false;if(RO||EDITOR){RO=false;EDITOR=false;document.body.classList.remove('editor');document.body.classList.remove('ro');location.reload();return}setAuthUI();showGate();return}
-    if(u.email===VIEWER)startViewer();else if(!u.isAnonymous)startAdmin();else fauth.signOut()})}catch(e){console.error(e);fdb=null}}
+  fauth.onAuthStateChanged(u=>{if(!u){ADMIN=false;if(RO||EDITOR){RO=false;EDITOR=false;ADMIN=false;document.body.classList.remove('editor');document.body.classList.remove('ro');location.reload();return}setAuthUI();showGate();return}
+    if(u.email===VIEWER){if(VIEWER_CAN_EDIT)startAdmin(true);else startViewer()}else if(!u.isAnonymous)startAdmin();else fauth.signOut()})}catch(e){console.error(e);fdb=null}}
 if(!fdb){$('#shareRow').style.display='none';const vp=$('#vpCard');if(vp)vp.style.display='none'}
 function renderAll(){syncDerived();renderList();renderInfo();renderOps();renderShare();renderYcfg();if($('#p-entry').classList.contains('on'))renderEntry();if($('#p-yoko').classList.contains('on'))renderYoko();if($('#p-cal').classList.contains('on'))renderCal();applyRO()}
 renderAll();save();tab(HOME_TAB);

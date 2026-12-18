@@ -16,11 +16,11 @@ service cloud.firestore {
     function isViewer() { return signedIn() && email() == 'etsuran@chubu-carom.web.app'; }
 
     match /admins/{e} { allow read, write: if isAdmin(); }
-    // 試用中：共通パスワードの人も作る・書き換えるができる。試用をやめるときは、下の2か所の「|| isViewer()」を write から消す
+    // 試用中：共通パスワードの人も事務局と同じに全部できる。本格運用で制限するときは、下の「|| isViewer()」を必要な所だけ残して消す
     // 選択肢・事務局名・運営の注意・ハンディ表・予定表・加盟店
     match /config/public { allow read: if isAdmin() || isViewer(); allow write: if isAdmin() || isViewer(); }
-    // メール名簿・選手名簿：事務局だけ
-    match /config/private { allow read, write: if isAdmin(); }
+    // メール名簿・選手名簿（試用中は共通パスワードの人も）
+    match /config/private { allow read, write: if isAdmin() || isViewer(); }
     // 大会：見るのも書き込むのも、事務局と共通パスワードの人（試用中）
     match /tournaments/{id} {
       allow read: if isAdmin() || isViewer();
