@@ -255,11 +255,12 @@ table.et{border-collapse:collapse;width:100%;font-size:15px}
 .src-chubu{border-left-color:var(--felt)!important}.src-zc{border-left-color:#c8331f!important}.src-zp{border-left-color:#2b6cb0!important}.src-zs{border-left-color:#6b46c1!important}.src-tokai{border-left-color:#2c7a7b!important}.src-shiz{border-left-color:#d69e2e!important}.src-rel{border-left-color:#8a968f!important}
 #cSrc button{border-left-width:6px}
 @media(max-width:600px){.cr{grid-template-columns:4.4em minmax(0,1fr) auto}.cr .cv2{display:none}}
-body.ro #yReset,body.ro #yMailCard,body.ro #yAdd,body.ro #ycfg,body.ro #stAdd,body.ro #stEd .ed,body.ro .yit [data-ok],body.ro .yit [data-up],body.ro .yit [data-dn],body.ro .yit [data-x]{display:none!important}
+.fromSel button[aria-pressed="true"]{background:var(--felt);color:#fff;border-color:var(--felt)}body.ro .fromSel,body.ro #yReset,body.ro #yMailCard,body.ro #yAdd,body.ro #ycfg,body.ro #stAdd,body.ro #stEd .ed,body.ro .yit [data-ok],body.ro .yit [data-up],body.ro .yit [data-dn],body.ro .yit [data-x]{display:none!important}
 </style>
 <section class="panel" id="p-cal">
   <div class="card"><div class="row"><h2 style="flex:1;margin:0">スケジュール作成</h2><div class="chips" id="cYears"></div></div>
     <button class="pri" id="schNext" style="width:100%;margin-top:12px"></button>
+    <div class="fromSel" style="margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">差出人</b><button type="button" data-from="rest">REST 奥村</button><button type="button" data-from="jin">JIN 神箸</button></div>
     <button class="pri" id="cPosterSend" style="width:100%;margin-top:8px"></button>
     <div class="sb3"><button id="schAdd">＋ 大会を追加</button><button id="cPoster">ポスター（その他で共有）</button><button id="cYoko">要項まとめてPDF</button></div>
     <p class="note" id="schHint" style="margin:8px 0 0">カードを押すと開いて書き換えられます。「要項へ」でその大会の要項に移ります。</p>
@@ -292,6 +293,7 @@ body.ro #yReset,body.ro #yMailCard,body.ro #yAdd,body.ro #ycfg,body.ro #stAdd,bo
     <div>
       <div class="card" id="yMailCard"><div class="row"><h2 style="font-size:18px;flex:1;margin:0">加盟店に送る</h2></div>
         <div style="margin-top:8px"><b style="font-size:14px">送り先</b><button class="fld" type="button" id="yTo" style="width:100%;margin-top:4px;display:flex;justify-content:space-between;text-align:left"></button></div>
+        <div class="fromSel" style="margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">差出人</b><button type="button" data-from="rest">REST 奥村</button><button type="button" data-from="jin">JIN 神箸</button></div>
         <button class="pri big" id="ySend" style="width:100%;margin-top:12px">加盟店に一斉送信（要項PDF付き）</button>
         <p class="note" id="ySendNote" style="margin:6px 0 0"></p>
         <div class="row" style="margin-top:10px"><button id="yPdf">その他で共有・保存</button><button id="yPng">画像にする</button><button id="yCopy">文面をコピー</button></div></div>
@@ -924,22 +926,28 @@ function renderYoko(){const t=T;if(!t)return;const Y=ensureYoko(t,true);const I=
 function renderYokoPrev(){$('#yPrev').innerHTML=yokoSvg(T).str.replace('<svg ','<svg style="width:100%;height:auto" ')}
 function yokoMail(){const Y=ensureYoko(T,false),I=T.info,P=pairOf(T);const sub=`第${I.kai}回 ${Y.name}　大会開催要項`;const dl=autoLines(T,{a:'deadline'})[0];
   const body=`加盟店各位\n\nお疲れさまです。\n${fmtDate(P.q.d)||''}　第${I.kai}回 ${Y.name}の大会開催要項をPDFで添付しますので、店内掲示と選手へのご案内をお願いいたします。\n\n申込締切：${dl.replace(/　これ以降の申込不可$/,'')}\n${shareLine()}\nよろしくお願いいたします。\n\n${db.office.name}`;return{sub,body}}
-function renderYokoMail(){const Y=T.yoko;if(!Y)return;if(!Y.mail)Y.mail=db.contacts.map(c=>c.email);const names=db.contacts.filter(c=>Y.mail.includes(c.email)).map(c=>c.name);
+function renderYokoMail(){renderFrom();const Y=T.yoko;if(!Y)return;if(!Y.mail)Y.mail=db.contacts.map(c=>c.email);const names=db.contacts.filter(c=>Y.mail.includes(c.email)).map(c=>c.name);
   $('#yTo').innerHTML=names.length?esc(names.length>3?`${names.slice(0,3).join('、')} ほか${names.length-3}件`:names.join('、'))+'<span class="cv">▾</span>':'<span class="ph">選んでください（メール名簿から）</span><span class="cv">▾</span>';
   const n=db.contacts.filter(c=>Y.mail.includes(c.email)).length;$('#ySend').textContent=n?`加盟店に一斉送信（${n}件・要項PDF付き）`:'加盟店に一斉送信（要項PDF付き）';
-  $('#ySendNote').textContent=!db.contacts.length?'「選択肢・事務局」のメール名簿に加盟店のアドレスを入れると送れます。':`billiards.rest@gmail.com からBCCで送ります（お店どうしのアドレスは見えません）。`}
+  $('#ySendNote').textContent=!db.contacts.length?'「選択肢・事務局」のメール名簿に加盟店のアドレスを入れると送れます。':`差出人「${FROMS[FROM].label}」で、BCCで送ります（返信は ${FROMS[FROM].mail} に届き、お店どうしのアドレスは見えません）。`}
 const yokoFile=t=>{const n=`第${t.info.kai}回${t.yoko?t.yoko.name:''}`.replace(/[^\p{L}\p{N} _.-]/gu,'');return `${n}${/大会$/.test(n)?'開催要項':' 大会開催要項'}.pdf`};
 async function pdfOf(pages){const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});for(let i=0;i<pages.length;i++)addPages(pdf,await canvasOf(pages[i]),i===0);return pdf.output('blob')}
 /* 加盟店への一斉送信：Googleの送信プログラム（中部支部キャロム 一斉送信）に、PDFと文面を渡して billiards.rest@gmail.com から送る */
-const MAIL_URL_DEF='https://script.google.com/macros/s/AKfycby4cX7F5cqke3jBOJCv82G51eDIC62uIPjuWkk8w32gSprNgv8ywhNalC7eovCRA9r0/exec';const mailUrl=()=>(db.ycfg&&db.ycfg.mailUrl)||MAIL_URL_DEF;
+const MAIL_URL_DEF='https://script.google.com/macros/s/AKfycbzCtObb_LR6gEVlUeaV234uB8lqeGbh1ADgFu8n9cFDxgLF5zGc3k3jk9KLmLXspCON/exec';const mailUrl=()=>(db.ycfg&&db.ycfg.mailUrl)||MAIL_URL_DEF;
+/* 差出人（試用中はREST／JINを切り替え。この端末で最後に選んだ方を覚える）。送る仕組みはRESTのGmailのまま、名前・返信先・署名が変わる */
+const FROMS={rest:{label:'REST 奥村',sign:'キャロム大会事務局　REST（奥村）',mail:'billiards.rest@gmail.com'},jin:{label:'JIN 神箸',sign:'キャロム事務局　JIN（神箸）',mail:'info@billiards-jin.com'}};
+let FROM=(()=>{try{return localStorage.getItem('chubuFrom')}catch(e){return null}})();if(!FROMS[FROM])FROM='rest';
+function renderFrom(){document.querySelectorAll('.fromSel [data-from]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.from===FROM))}
+document.addEventListener('click',e=>{const b=e.target.closest('.fromSel [data-from]');if(!b)return;FROM=b.dataset.from;try{localStorage.setItem('chubuFrom',FROM)}catch(e){}renderFrom();renderYokoMail&&T&&T.yoko&&renderYokoMail()});
+const signed=body=>`${body}\n${FROMS[FROM].sign}`;
 const b64=blob=>new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ng;r.readAsDataURL(blob)});
 async function sendToStores({to,subject,body,files}){
   if(!to.length){toast('送り先がありません（メール名簿を確認してください）');return false}
   if(!fauth||!fauth.currentUser||!(ADMIN||EDITOR)){toast('一斉送信は、事務局か共通パスワードでログインしているときに使えます');return false}
-  if(!confirm(`${to.length}件の加盟店に送ります。\n\n件名：${subject}\n添付：${files.map(f=>f.name).join('、')}\n\n送ってよいですか？`))return false;
+  if(!confirm(`${to.length}件の加盟店に送ります。\n\n差出人：${FROMS[FROM].label}（返信は ${FROMS[FROM].mail} に届きます）\n件名：${subject}\n添付：${files.map(f=>f.name).join('、')}\n\n送ってよいですか？`))return false;
   toast('送信しています…');
   try{const idToken=await fauth.currentUser.getIdToken();const fs=[];for(const f of files)fs.push({name:f.name,type:f.blob.type||'application/pdf',data:await b64(f.blob)});
-    const r=await fetch(mailUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({idToken,to,subject,body,files:fs})});
+    const r=await fetch(mailUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({idToken,to,subject,body:signed(body),files:fs,from:FROM})});
     const j=await r.json();if(j.ok){toast(`${j.n}件に送りました`);return true}toast('送れませんでした：'+(j.error||'不明なエラー'));return false}
   catch(e){console.error(e);toast('送れませんでした（通信を確認してください）');return false}}
 const allTo=()=>db.contacts.map(c=>c.email).filter(Boolean);
@@ -990,7 +998,7 @@ function calRows(y){const R=[];SCH().forEach((e,i)=>{if(yearOf(e.d)===y)R.push({
 function renderCal(){const ys=allYears();if(!calY){const now=new Date();calY=now.getMonth()>=10?now.getFullYear()+1:now.getFullYear();if(!ys.includes(calY))calY=ys[ys.length-1]}
   $('#cYears').innerHTML=ys.map(y=>`<button data-y="${y}" aria-pressed="${y===calY}">${y}年</button>`).join('');
   $('#cSrc').innerHTML=Object.entries(SRCN).map(([k,l])=>`<button data-s="${k}" aria-pressed="${calSrc.has(k)}" class="src-${k}">${l}</button>`).join('');
-  $('#cYoko').textContent=`${calY}年 要項まとめてPDF`;$('#cPoster').textContent='ポスター（その他で共有）';$('#cPosterSend').textContent=`${calY}年のポスターを加盟店に一斉送信`;
+  $('#cYoko').textContent=`${calY}年 要項まとめてPDF`;$('#cPoster').textContent='ポスター（その他で共有）';$('#cPosterSend').textContent=`${calY}年のポスターを加盟店に一斉送信`;renderFrom();
   const R=calRows(calY).filter(r=>calSrc.has(r.src));let h='',mo=0;const today=ymdOf(new Date());
   R.forEach(r=>{const m=+r.d.slice(5,7);if(m!==mo){mo=m;h+=`<h3 class="cm">${m}月</h3>`}
     const fin=r.src==='chubu'&&isFinal(r.n),tp=r.src==='chubu'&&tplFor(r.n);const sub=r.e?(fin?`決勝${r.e.s?'　シード '+r.e.s+'選手':''}`:r.e.w?`${r.e.wl||'前年度優勝者'}　${r.e.w}`:''):'';
