@@ -230,6 +230,7 @@ table.et{border-collapse:collapse;width:100%;font-size:15px}
 .ytag{font-size:12px;color:var(--felt);border:1px solid var(--felt);border-radius:999px;padding:2px 8px;white-space:nowrap}
 .ylink{min-height:36px;margin-top:6px;font-weight:400}
 #cYears button,#cSrc button{min-height:40px}
+.pri.big{min-height:54px;font-size:17px}
 .sb3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.sb3 button{min-height:48px;padding:0 6px}
 .scm{font-weight:700;margin:16px 2px 6px;font-size:16px}
 .sc{background:var(--card,#fff);border:1px solid var(--line);border-left:6px solid var(--felt);border-radius:14px;margin-bottom:8px;overflow:hidden}
@@ -259,7 +260,8 @@ body.ro #yReset,body.ro #yMailCard,body.ro #yAdd,body.ro #ycfg,body.ro #stAdd,bo
 <section class="panel" id="p-cal">
   <div class="card"><div class="row"><h2 style="flex:1;margin:0">スケジュール作成</h2><div class="chips" id="cYears"></div></div>
     <button class="pri" id="schNext" style="width:100%;margin-top:12px"></button>
-    <div class="sb3"><button id="schAdd">＋ 大会を追加</button><button id="cPoster">ポスターPDF</button><button id="cYoko">要項まとめてPDF</button></div>
+    <button class="pri" id="cPosterSend" style="width:100%;margin-top:8px"></button>
+    <div class="sb3"><button id="schAdd">＋ 大会を追加</button><button id="cPoster">ポスター（その他で共有）</button><button id="cYoko">要項まとめてPDF</button></div>
     <p class="note" id="schHint" style="margin:8px 0 0">カードを押すと開いて書き換えられます。「要項へ」でその大会の要項に移ります。</p>
     <div id="schCards"></div>
     <details id="footBox" style="margin-top:14px"><summary class="note" style="cursor:pointer;margin:0">ポスターの下に入れる文・ポスターを画像にする</summary>
@@ -289,11 +291,11 @@ body.ro #yReset,body.ro #yMailCard,body.ro #yAdd,body.ro #ycfg,body.ro #stAdd,bo
     </div>
     <div>
       <div class="card" id="yMailCard"><div class="row"><h2 style="font-size:18px;flex:1;margin:0">加盟店に送る</h2></div>
-        <div class="ln" style="grid-template-columns:4em minmax(0,1fr)"><b>送り先</b><div><button class="fld" type="button" id="yTo"></button></div></div>
-        <label class="note" style="display:flex;gap:8px;align-items:center;margin:8px 0 0"><input type="checkbox" id="yBcc" style="width:22px;min-height:22px">送り先をBCCにする（お互いのアドレスを見せない）</label>
-        <div class="row" style="margin-top:12px"><button class="pri" id="yPdf2">① PDFを送る・保存</button><span id="yLink"></span><button id="yCopy">文面をコピー</button></div>
-        <p class="note">②でメールアプリが開きます。①で保存したPDFを添付して送ってください。</p></div>
-      <div class="row" style="margin-bottom:12px"><button class="pri" id="yPdf">要項PDFを送る・保存</button><button id="yPng">画像にする</button><button id="yYearBtn"></button></div>
+        <div style="margin-top:8px"><b style="font-size:14px">送り先</b><button class="fld" type="button" id="yTo" style="width:100%;margin-top:4px;display:flex;justify-content:space-between;text-align:left"></button></div>
+        <button class="pri big" id="ySend" style="width:100%;margin-top:12px">加盟店に一斉送信（要項PDF付き）</button>
+        <p class="note" id="ySendNote" style="margin:6px 0 0"></p>
+        <div class="row" style="margin-top:10px"><button id="yPdf">その他で共有・保存</button><button id="yPng">画像にする</button><button id="yCopy">文面をコピー</button></div></div>
+      <div class="row" style="margin-bottom:12px"><button id="yYearBtn"></button></div>
       <div class="scroll"><div class="paper" id="yPrev"></div></div>
     </div>
   </div>
@@ -924,18 +926,34 @@ function yokoMail(){const Y=ensureYoko(T,false),I=T.info,P=pairOf(T);const sub=`
   const body=`加盟店各位\n\nお疲れさまです。\n${fmtDate(P.q.d)||''}　第${I.kai}回 ${Y.name}の大会開催要項をPDFで添付しますので、店内掲示と選手へのご案内をお願いいたします。\n\n申込締切：${dl.replace(/　これ以降の申込不可$/,'')}\n${shareLine()}\nよろしくお願いいたします。\n\n${db.office.name}`;return{sub,body}}
 function renderYokoMail(){const Y=T.yoko;if(!Y)return;if(!Y.mail)Y.mail=db.contacts.map(c=>c.email);const names=db.contacts.filter(c=>Y.mail.includes(c.email)).map(c=>c.name);
   $('#yTo').innerHTML=names.length?esc(names.length>3?`${names.slice(0,3).join('、')} ほか${names.length-3}件`:names.join('、'))+'<span class="cv">▾</span>':'<span class="ph">選んでください（メール名簿から）</span><span class="cv">▾</span>';
-  $('#yBcc').checked=Y.bcc!==false;const to=db.contacts.filter(c=>Y.mail.includes(c.email)).map(c=>c.email);const{sub,body}=yokoMail();
-  const q=(Y.bcc!==false?['bcc='+to.map(encodeURIComponent).join(',')]:[]).concat(['subject='+encodeURIComponent(sub),'body='+encodeURIComponent(body)]).join('&');
-  $('#yLink').innerHTML=to.length?`<a class="mlink" href="mailto:${Y.bcc!==false?'':to.map(encodeURIComponent).join(',')}?${q}"><button tabindex="-1">② メールを開く（${to.length}件）</button></a>`:'<span class="note" style="margin:0">送り先を選ぶと「② メールを開く」が出ます</span>'}
+  const n=db.contacts.filter(c=>Y.mail.includes(c.email)).length;$('#ySend').textContent=n?`加盟店に一斉送信（${n}件・要項PDF付き）`:'加盟店に一斉送信（要項PDF付き）';
+  $('#ySendNote').textContent=!db.contacts.length?'「選択肢・事務局」のメール名簿に加盟店のアドレスを入れると送れます。':`billiards.rest@gmail.com からBCCで送ります（お店どうしのアドレスは見えません）。`}
 const yokoFile=t=>{const n=`第${t.info.kai}回${t.yoko?t.yoko.name:''}`.replace(/[^\p{L}\p{N} _.-]/gu,'');return `${n}${/大会$/.test(n)?'開催要項':' 大会開催要項'}.pdf`};
 async function pdfOf(pages){const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});for(let i=0;i<pages.length;i++)addPages(pdf,await canvasOf(pages[i]),i===0);return pdf.output('blob')}
+/* 加盟店への一斉送信：Googleの送信プログラム（中部支部キャロム 一斉送信）に、PDFと文面を渡して billiards.rest@gmail.com から送る */
+const MAIL_URL_DEF='https://script.google.com/macros/s/AKfycby4cX7F5cqke3jBOJCv82G51eDIC62uIPjuWkk8w32gSprNgv8ywhNalC7eovCRA9r0/exec';const mailUrl=()=>(db.ycfg&&db.ycfg.mailUrl)||MAIL_URL_DEF;
+const b64=blob=>new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ng;r.readAsDataURL(blob)});
+async function sendToStores({to,subject,body,files}){
+  if(!to.length){toast('送り先がありません（メール名簿を確認してください）');return false}
+  if(!fauth||!fauth.currentUser||!(ADMIN||EDITOR)){toast('一斉送信は、事務局か共通パスワードでログインしているときに使えます');return false}
+  if(!confirm(`${to.length}件の加盟店に送ります。\n\n件名：${subject}\n添付：${files.map(f=>f.name).join('、')}\n\n送ってよいですか？`))return false;
+  toast('送信しています…');
+  try{const idToken=await fauth.currentUser.getIdToken();const fs=[];for(const f of files)fs.push({name:f.name,type:f.blob.type||'application/pdf',data:await b64(f.blob)});
+    const r=await fetch(mailUrl(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({idToken,to,subject,body,files:fs})});
+    const j=await r.json();if(j.ok){toast(`${j.n}件に送りました`);return true}toast('送れませんでした：'+(j.error||'不明なエラー'));return false}
+  catch(e){console.error(e);toast('送れませんでした（通信を確認してください）');return false}}
+const allTo=()=>db.contacts.map(c=>c.email).filter(Boolean);
+const officeSign=()=>(db.office&&db.office.name)||'日本ビリヤード協会中部支部';
+$('#ySend').onclick=async()=>{const Y=T.yoko;const to=db.contacts.filter(c=>(Y.mail||[]).includes(c.email)).map(c=>c.email);if(!to.length){toast('送り先を選んでください');return}
+  if(!window.jspdf){toast('PDF機能を準備中です。少し待ってもう一度');return}
+  const{sub,body}=yokoMail();const blob=await pdfOf([yokoSvg(T)]);await sendToStores({to,subject:sub,body,files:[{name:yokoFile(T),blob}]})};
+$('#cPosterSend').onclick=async()=>{if(!window.jspdf){toast('PDF機能を準備中です。少し待ってもう一度');return}const y=calY;
+  const blob=await pdfOf([posterSvg(y)]);await sendToStores({to:allTo(),subject:`${y}年 中部支部キャロムスケジュール`,body:`加盟店各位\n\nお疲れさまです。\n${y}年の中部支部キャロムスケジュール（ポスター）をPDFで添付しますので、店内掲示をお願いいたします。\n\nよろしくお願いいたします。\n\n${officeSign()}`,files:[{name:`${y}年 中部支部キャロムスケジュール.pdf`,blob}]})};
 async function savePdf(pages,name){if(!window.jspdf){toast('PDF機能を準備中です。少し待ってもう一度');return}try{const b=await pdfOf(pages);if(!dl){toast('この画面ではファイルを保存できません');return}await dl.save({filename:name,data:b});toast('PDFを保存しました')}catch(e){console.error(e);toast('PDFを保存できませんでした')}}
 $('#yPdf').onclick=()=>savePdf([yokoSvg(T)],yokoFile(T));
-$('#yPdf2').onclick=()=>$('#yPdf').click();
 $('#yPng').onclick=()=>makePng(yokoSvg(T)).catch(()=>toast('画像を作れませんでした'));
 $('#yCopy').onclick=async()=>{const{sub,body}=yokoMail();try{await navigator.clipboard.writeText(`件名：${sub}\n\n${body}`);toast('文面をコピーしました')}catch(e){toast('コピーできませんでした')}};
 $('#yTo').onclick=()=>{const Y=T.yoko;openPicker({title:'送り先（複数選べます）',multi:true,options:()=>db.contacts.map(c=>({v:c.email,label:c.person?`${c.name}（${c.person}）`:c.name})),value:()=>Y.mail,onPick:em=>{Y.mail=Y.mail.includes(em)?Y.mail.filter(x=>x!==em):[...Y.mail,em];save()},onClose:()=>renderYokoMail()})};
-$('#yBcc').onchange=e=>{T.yoko.bcc=e.target.checked;save();renderYokoMail()};
 const yEd=(fn,full)=>{fn(T.yoko);save();full?renderYoko():renderYokoPrev()};
 $('#y-pre').oninput=e=>yEd(Y=>Y.pre=e.target.value);$('#y-sub').oninput=e=>yEd(Y=>Y.sub=e.target.value);$('#y-notes').oninput=e=>yEd(Y=>Y.notes=e.target.value);
 $('#y-name').oninput=e=>yEd(Y=>{Y.name=e.target.value;$('#y-ttl').textContent=`第${T.info.kai}回 ${Y.name}`});
@@ -972,7 +990,7 @@ function calRows(y){const R=[];SCH().forEach((e,i)=>{if(yearOf(e.d)===y)R.push({
 function renderCal(){const ys=allYears();if(!calY){const now=new Date();calY=now.getMonth()>=10?now.getFullYear()+1:now.getFullYear();if(!ys.includes(calY))calY=ys[ys.length-1]}
   $('#cYears').innerHTML=ys.map(y=>`<button data-y="${y}" aria-pressed="${y===calY}">${y}年</button>`).join('');
   $('#cSrc').innerHTML=Object.entries(SRCN).map(([k,l])=>`<button data-s="${k}" aria-pressed="${calSrc.has(k)}" class="src-${k}">${l}</button>`).join('');
-  $('#cYoko').textContent=`${calY}年 要項まとめてPDF`;$('#cPoster').textContent=`${calY}年 ポスターPDF`;
+  $('#cYoko').textContent=`${calY}年 要項まとめてPDF`;$('#cPoster').textContent='ポスター（その他で共有）';$('#cPosterSend').textContent=`${calY}年のポスターを加盟店に一斉送信`;
   const R=calRows(calY).filter(r=>calSrc.has(r.src));let h='',mo=0;const today=ymdOf(new Date());
   R.forEach(r=>{const m=+r.d.slice(5,7);if(m!==mo){mo=m;h+=`<h3 class="cm">${m}月</h3>`}
     const fin=r.src==='chubu'&&isFinal(r.n),tp=r.src==='chubu'&&tplFor(r.n);const sub=r.e?(fin?`決勝${r.e.s?'　シード '+r.e.s+'選手':''}`:r.e.w?`${r.e.wl||'前年度優勝者'}　${r.e.w}`:''):'';
