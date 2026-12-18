@@ -48,6 +48,7 @@ nav button i{font-style:normal;display:inline-grid;place-items:center;width:22px
 nav .sp{flex:1 0 8px}
 nav .xapp{flex:none;align-self:center;color:#fff;font-size:14px;font-weight:700;padding:8px 12px;border:1px solid rgba(255,255,255,.5);border-radius:999px;margin-left:8px;text-decoration:none;white-space:nowrap}
 html[data-app=main] #tabs [data-t=entry],html[data-app=main] #tabs [data-t=ops],html[data-app=main] #xUnei,html[data-app=unei] #tabs [data-t=cal],html[data-app=unei] #tabs [data-t=yoko],html[data-app=unei] #xMain{display:none!important}
+html[data-app=main] #fNrow{display:none!important}
 body[data-tab=cal] #tList,body[data-tab=cal] #tNew,body[data-tab=cal] #tCopy{display:none!important}
 body.ro #schNext,body.ro #schAdd,body.ro .sbody .sb3,body.ro #footBox{display:none!important}
 </style>
@@ -127,7 +128,7 @@ pre.rules{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:1
           <div class="ttl" id="ttl"></div></div></div>
         <div class="f"><b>開催日</b><div><input type="date" id="f-date" style="max-width:240px"></div></div>
         <div class="f"><b>会場</b><div class="chips" id="c-venues"></div></div>
-        <div class="f"><b>参加人数</b><div class="row"><input id="f-n" inputmode="numeric" style="width:6em;text-align:right">名<span class="note" style="margin:0">会費の「参加人数」ボタンで使います（空なら大会エントリーの人数）</span></div></div>
+        <div class="f" id="fNrow"><b>参加人数</b><div class="row"><input id="f-n" inputmode="numeric" style="width:6em;text-align:right">名<span class="note" style="margin:0">会費の「参加人数」ボタンで使います（空なら大会エントリーの人数）</span></div></div>
         </div><div class="row" style="margin-top:8px"><span style="flex:1"></span><button id="tDel">この大会を削除</button></div>
       </div>
       <section class="panel" id="p-ops">
