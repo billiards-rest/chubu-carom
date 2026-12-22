@@ -826,7 +826,7 @@ const CS='ＣＳカード所持者（必携）',HOJO='\n（新規登録・期限
 const DR2='予選　Dコード（大会競技規定参照）\n決勝　Bコード',DR1='Dコード（大会競技規定参照）';
 const N1='※参加人数により会場追加・競技方法等変更になる場合があります',N2=N1+'\n※試合開始時刻に遅れた場合は参加不可とし、その場合でも参加費はいただきます';
 const I=(k,v,c)=>({k,v:v||'',c:!!c}),A=(a,k,v,c)=>({k,a,v:v||'',c:!!c});
-const HEAD=x=>[A('date','開催日時'),A('venue','会場',x||'')],TAIL=[A('deadline','申込締切日'),A('apply','申込場所'),A('host','主催')];
+const HEAD=x=>[A('date','開催日時'),A('venue','会場',x||'')],PRZ='入賞者に賞典あり',TAIL=[I('賞典',PRZ),A('deadline','申込締切日'),A('apply','申込場所'),A('host','主催')];
 const M3C='予選　20点　組分けリーグ戦　45キュー両者負け\n決勝　25点　７名リーグ戦　50キュー両者負け\nタイム制40秒　ジョーカー2枚';
 const SHIZ='（静岡支部から出場希望がある場合決勝１名シード）';
 const YT=[
@@ -843,7 +843,7 @@ const YT=[
  {id:'bfes',m:['中部バンドフェスティバル'],name:'中部バンドフェスティバル',kai:20,items:[...HEAD(),I('競技方法','予選：組分けリーグ戦\n決勝：シングルトーナメント\nバンド選手権出場経験者50点\nBクラス30点　Cクラス15点'),I('会費',FEE1('4,000')),I('参加資格',CS),I('服装コード',DR1),...TAIL],notes:N2},
  {id:'eni',m:['中部スリークッションエニエニ戦ペアマッチ','中部スリークッションエニエニ戦'],name:'中部スリークッションエニエニ戦',sub:'ペアマッチ',kai:6,items:[...HEAD(),I('競技方法','2名の持点2掛け（切り上げ）'),I('会費','ペアで5,000円\n（中部ビリヤード振興協力金500円×2名を含む）'),I('参加資格',CS),I('服装コード',DR1),...TAIL],notes:'※エントリー6組以上で開催\n'+N2},
  {id:'aband',m:['中部アマバンド選手権大会'],name:'中部アマバンド選手権大会',sub:'兼　代表決定戦',two:1,kai:12,z:'全アマバンド',items:[...HEAD(SHIZ),A('seed','シード選手','佐藤　善正　選手'),I('競技方法','予選　40点　組分けリーグ戦\n決勝　50点　７名リーグ戦'),A('rep','代表','2名選抜（派遣費ありません）、主管地枠1名',1),I('会費',FEE('4,500','8,000','8,500','11,500')),I('参加資格',CS+'　二段以上'),I('服装コード',DR2),...TAIL],notes:N2},
- {id:'nagoya',m:['名古屋まつりアマ競技大会（スリークッションの部）','名古屋まつり'],pre:'第72回名古屋まつり協賛',name:'中部アマビリヤード競技大会',kai:68,items:[...HEAD(),I('競技種目','スリークッション'),I('競技方法','持点4掛け（切り上げ）\n予選：組分けリーグ戦\n決勝：シングルトーナメント'),I('会費',FEE1('4,000')),I('参加資格',CS),I('服装コード',DR1),A('deadline','申込締切日'),A('apply','申込場所'),I('主催等','主催　日本ビリヤード協会中部支部\n後援　中日新聞社・東海テレビ放送\n協賛　愛知県・名古屋市',1)],notes:N2},
+ {id:'nagoya',m:['名古屋まつりアマ競技大会（スリークッションの部）','名古屋まつり'],pre:'第72回名古屋まつり協賛',name:'中部アマビリヤード競技大会',kai:68,items:[...HEAD(),I('競技種目','スリークッション'),I('競技方法','持点4掛け（切り上げ）\n予選：組分けリーグ戦\n決勝：シングルトーナメント'),I('会費',FEE1('4,000')),I('参加資格',CS),I('服装コード',DR1),I('賞典',PRZ),A('deadline','申込締切日'),A('apply','申込場所'),I('主催等','主催　日本ビリヤード協会中部支部\n後援　中日新聞社・東海テレビ放送\n協賛　愛知県・名古屋市',1)],notes:N2},
  {id:'c3',m:['スリークッションセントラルカップ'],name:'スリークッションセントラルカップ',kai:4,items:[...HEAD(),I('競技方法','持点トーナメント　45キュードロー\n予選：Wイリミネーション\nベスト8～：シングルトーナメント\nタイムルール40秒　ジョーカー2枚'),I('会費',FEE1('4,000')),I('参加資格',CS+HOJO),I('服装コード',DR1),...TAIL],notes:N2},
  {id:'ccad',m:['カードル42/2セントラルカップ'],name:'カードル42/2セントラルカップ',kai:4,items:[...HEAD(),I('競技方法','持点ハンディキャップリーグ戦総当たり\n50点以下50%、90点以下60%、100点以上70%の持点\n12名以上参加の場合は2組リーグとし、各組上位2名のシングルトーナメントにて順位決定'),I('会費',FEE1('4,000')),I('参加資格',CS+HOJO),I('服装コード',DR1),...TAIL],notes:N2},
  {id:'xmas',m:['中部スリークッションクリスマスカップ'],name:'中部スリークッションクリスマスカップ',kai:23,items:[...HEAD(),I('競技方法','持点4掛け（切り上げ）\n予選：組分けリーグ戦\n決勝：ハンディシングルトーナメント'),I('会費',FEE1('4,000')),I('参加資格',CS+HOJO),I('服装コード',DR1),...TAIL],notes:N2}];
@@ -870,7 +870,10 @@ function buildYoko(t){const tp=tplFor(t.info.series)||GEN;const y=yearOf(t.info.
   const src=prev?prev.yoko:tp;const diff=y-(prev?yearOf(prev.info.date):2026);
   const items=src.items.map(it=>({k:it.k,a:it.a||'',v:it.c&&!it.a?bump(it.v,diff):it.v,c:!!it.c,ok:!it.c}));
   return{tk:tp.id,from:prev?`前回（${prev.info.date.slice(0,4)}年 ${titleOf(prev)}）の要項`:tp===GEN?'白紙の雛形':'2026年の要項（Excel）',pre:bump(src.pre||'',diff),name:src.name||baseName(t.info.series),sub:src.sub||'',two:!!src.two,fd:'',fv:'',time:'',items,notes:src.notes||''}}
-function ensureYoko(t,persist){const tp=tplFor(t.info.series)||GEN;if(!t.yoko||t.yoko.tk!==tp.id){t.yoko=buildYoko(t);if(persist&&!RO)save()}return t.yoko}
+function ensureYoko(t,persist){const tp=tplFor(t.info.series)||GEN;if(!t.yoko||t.yoko.tk!==tp.id){t.yoko=buildYoko(t);if(persist&&!RO)save()}
+  /* 「賞典：入賞者に賞典あり」を足す前に作った要項にも1回だけ足す（消した後はもう足さない） */
+  const Y=t.yoko;if(!Y.przV){Y.przV=1;if(!Y.items.some(it=>/賞典/.test(it.k))){const i=Y.items.findIndex(it=>it.a==='deadline');Y.items.splice(i<0?Y.items.length:i,0,I('賞典',PRZ))}if(persist&&!RO)save()}
+  return t.yoko}
 
 /* 表示用に、自動の項目を計算する */
 function autoLines(t,it){const Y=t.yoko,I=t.info,tm=Y.time||db.ycfg.time,P=pairOf(t),tp=YT.find(x=>x.id===Y.tk)||GEN,y=yearOf(I.date);
