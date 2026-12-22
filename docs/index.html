@@ -908,11 +908,10 @@ function yokoSvg(t){const V=yokoView(t);const LK=[];let s=`<image href="${NBA_MA
   const xv=228,mx=PW-xv-50;
   V.items.forEach(it=>{s+=T_(70,y,'★',16,'style="fill:#0c5a3a"')+T_(94,y,it.k,fit(it.k,17,104,1),'font-weight="700"')+T_(206,y,'：',17);
     const em=/申込/.test(it.k)?mailIn(it.lines):null;
-    it.lines.forEach(l=>wrap(l,16,mx).forEach(w=>{s+=T_(xv,y,w,16,em&&w.includes(em)?'style="fill:#1a56b0;text-decoration:underline"':'');if(em&&w.includes(em))LK.push({x:xv-4,y:y-17,w:8+Math.max(80,[...w].reduce((a,ch)=>a+(ch.charCodeAt(0)<256?8.8:16),0)),h:23,url:'mailto:'+em});y+=27}));
+    it.lines.forEach(l=>wrap(l,16,mx).forEach(w=>{s+=T_(xv,y,w,16,em&&w.includes(em)?'style="fill:#1a56b0;text-decoration:underline"':/締切/.test(it.k)&&/加盟店/.test(w)?'font-weight="700" style="fill:#b3261e"':'');if(em&&w.includes(em))LK.push({x:xv-4,y:y-17,w:8+Math.max(80,[...w].reduce((a,ch)=>a+(ch.charCodeAt(0)<256?8.8:16),0)),h:23,url:'mailto:'+em});y+=27}));
     if(em){/* アドレスを押すとメール作成画面（件名に【加盟店申込】と大会名、本文に店名・選手の欄）。個人の申込と間違われないようQRコードは付けない */
       const sj=encodeURIComponent(`【加盟店申込】${V.title}`),lu=`mailto:${em}?subject=${sj}`+'&body='+encodeURIComponent('加盟店名：\nご担当者：\n\n参加選手（氏名）\n1.\n2.\n3.\n\n※個人での申込は受け付けておりません。加盟店で取りまとめてお送りください。');
-      LK.forEach(k=>{if(k.url==='mailto:'+em)k.url=lu});
-      wrap('※加盟店で取りまとめてお申し込みください（個人での申込不可）',13,mx).forEach(w=>{s+=T_(xv,y-2,w,13,'style="fill:#b3261e"');y+=21})}
+      LK.forEach(k=>{if(k.url==='mailto:'+em)k.url=lu});}
     y+=13});
   y+=14;V.notes.forEach(l=>wrap(l,14,PW-140).forEach(w=>{s+=T_(70,y,w,14);y+=23}));
   const h=y+30,sc=h>PH?PH/h:1,tx=PW*(1-sc)/2;
