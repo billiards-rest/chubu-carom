@@ -902,7 +902,7 @@ function qrSvg(text,x,y,size){if(typeof qrcode!=='function')return'';try{const q
   for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))d+=`M${(x+(k+1)*c).toFixed(2)} ${(y+(r+1)*c).toFixed(2)}h${c.toFixed(2)}v${c.toFixed(2)}h-${c.toFixed(2)}z`;
   return`<rect x="${x}" y="${y}" width="${size}" height="${size}" fill="#fff"/><path d="${d}" style="fill:#000"/>`}catch(e){console.error(e);return''}}
 const mailIn=lines=>{const m=lines.join(' ').match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/);return m?m[0]:null};
-function yokoSvg(t){const V=yokoView(t);let s=`<image href="${NBA_MARK}" x="40" y="26" width="70" height="70"/>`,y=78;const cx=PW/2;
+function yokoSvg(t){const V=yokoView(t);const LK=[];let s=`<image href="${NBA_MARK}" x="40" y="26" width="70" height="70"/>`,y=78;const cx=PW/2;
   V.pre.forEach(l=>{s+=T_(cx,y,l,fit(l,20,PW-120),'text-anchor="middle"');y+=32});
   s+=T_(cx,y+4,V.title,fit(V.title,28,PW-100,1),'text-anchor="middle" font-weight="700"');y+=42;
   if(V.sub){s+=T_(cx,y,V.sub,20,'text-anchor="middle"');y+=34}
@@ -910,12 +910,13 @@ function yokoSvg(t){const V=yokoView(t);let s=`<image href="${NBA_MARK}" x="40" 
   const xv=228,mx=PW-xv-50;
   V.items.forEach(it=>{s+=T_(70,y,'★',16,'style="fill:#0c5a3a"')+T_(94,y,it.k,fit(it.k,17,104,1),'font-weight="700"')+T_(206,y,'：',17);
     const em=/申込/.test(it.k)?mailIn(it.lines):null,QS=92,y0=y;
-    it.lines.forEach(l=>wrap(l,16,em?mx-QS-16:mx).forEach(w=>{s+=T_(xv,y,w,16);y+=27}));
-    if(em){const qx=PW-50-QS,qy=y0-18;s+=qrSvg('mailto:'+em,qx,qy,QS)+T_(qx+QS/2,qy+QS+14,'メールはこちら',11,'text-anchor="middle"');y=Math.max(y,qy+QS+24)}
+    it.lines.forEach(l=>wrap(l,16,em?mx-QS-16:mx).forEach(w=>{s+=T_(xv,y,w,16);if(em&&w.includes(em))LK.push({x:xv-4,y:y-17,w:8+Math.max(80,[...w].reduce((a,ch)=>a+(ch.charCodeAt(0)<256?8.8:16),0)),h:23,url:'mailto:'+em});y+=27}));
+    if(em){const qx=PW-50-QS,qy=y0-18;LK.push({x:qx,y:qy,w:QS,h:QS+18,url:'mailto:'+em});s+=qrSvg('mailto:'+em,qx,qy,QS)+T_(qx+QS/2,qy+QS+14,'メールはこちら',11,'text-anchor="middle"');y=Math.max(y,qy+QS+24)}
     y+=13});
   y+=14;V.notes.forEach(l=>wrap(l,14,PW-140).forEach(w=>{s+=T_(70,y,w,14);y+=23}));
-  const h=y+30,sc=h>PH?PH/h:1;
-  return{str:`<svg xmlns="http://www.w3.org/2000/svg" width="${PW}" height="${PH}" viewBox="0 0 ${PW} ${PH}"><rect width="100%" height="100%" fill="#fff"/>${SVGCSS}<g transform="translate(${(PW*(1-sc)/2).toFixed(1)},0) scale(${sc.toFixed(4)})">${s}</g></svg>`,w:PW,h:PH}}
+  const h=y+30,sc=h>PH?PH/h:1,tx=PW*(1-sc)/2;
+  return{str:`<svg xmlns="http://www.w3.org/2000/svg" width="${PW}" height="${PH}" viewBox="0 0 ${PW} ${PH}"><rect width="100%" height="100%" fill="#fff"/>${SVGCSS}<g transform="translate(${tx.toFixed(1)},0) scale(${sc.toFixed(4)})">${s}</g></svg>`,w:PW,h:PH,
+    links:LK.map(k=>({x:tx+k.x*sc,y:k.y*sc,w:k.w*sc,h:k.h*sc,url:k.url}))}}
 
 /* ---------- 大会要項タブ ---------- */
 const SRCN={chubu:'中部キャロム',zc:'全日本キャロム',zp:'全日本プール',zs:'スヌーカー',tokai:'東海ポケット',shiz:'静岡キャロム',rel:'関連大会'};
@@ -933,14 +934,19 @@ function renderYoko(){const t=T;if(!t)return;const Y=ensureYoko(t,true);const I=
   const y=yearOf(I.date);$('#yYearBtn').textContent=`${y}年の要項を全部まとめてPDF`;
   renderYokoMail();renderYokoPrev()}
 function renderYokoPrev(){$('#yPrev').innerHTML=yokoSvg(T).str.replace('<svg ','<svg style="width:100%;height:auto" ')}
+const applyMailLine=()=>{const L=autoLines(T,{a:'apply'});const em=mailIn(L);if(!em)return'';
+  return `申込先：${L.filter(l=>!/^〒/.test(l)).map(l=>l.replace(/^TEL\s*/,'TEL ')).join('　')}\n（添付PDFのメールアドレスとQRコードは、パソコンではクリック、スマホではカメラで読み取ると、そのままメール作成画面が開きます）\n`};
 function yokoMail(){const Y=ensureYoko(T,false),I=T.info,P=pairOf(T);const sub=`第${I.kai}回 ${Y.name}　大会開催要項`;const dl=autoLines(T,{a:'deadline'})[0];
-  const body=`加盟店各位\n\nお疲れさまです。\n${fmtDate(P.q.d)||''}　第${I.kai}回 ${Y.name}の大会開催要項をPDFで添付しますので、店内掲示と選手へのご案内をお願いいたします。\n\n申込締切：${dl.replace(/　これ以降の申込不可$/,'')}\n${shareLine()}\nよろしくお願いいたします。\n\n${db.office.name}`;return{sub,body}}
+  const body=`加盟店各位\n\nお疲れさまです。\n${fmtDate(P.q.d)||''}　第${I.kai}回 ${Y.name}の大会開催要項をPDFで添付しますので、店内掲示と選手へのご案内をお願いいたします。\n\n申込締切：${dl.replace(/　これ以降の申込不可$/,'')}\n${applyMailLine()}${shareLine()}\nよろしくお願いいたします。\n\n${db.office.name}`;return{sub,body}}
 function renderYokoMail(){renderFrom();const Y=T.yoko;if(!Y)return;if(!Y.mail)Y.mail=db.contacts.map(c=>c.email);const names=db.contacts.filter(c=>Y.mail.includes(c.email)).map(c=>c.name);
   $('#yTo').innerHTML=names.length?esc(names.length>3?`${names.slice(0,3).join('、')} ほか${names.length-3}件`:names.join('、'))+'<span class="cv">▾</span>':'<span class="ph">選んでください（メール名簿から）</span><span class="cv">▾</span>';
   const n=db.contacts.filter(c=>Y.mail.includes(c.email)).length;$('#ySend').textContent=n?`加盟店に一斉送信（${n}件・要項PDF付き）`:'加盟店に一斉送信（要項PDF付き）';
   $('#ySendNote').textContent=!db.contacts.length?'「選択肢・事務局」のメール名簿に加盟店のアドレスを入れると送れます。':`差出人「${FROMS[FROM].label}」で、BCCで送ります（返信は ${FROMS[FROM].mail} に届き、お店どうしのアドレスは見えません）。`}
 const yokoFile=t=>{const n=`第${t.info.kai}回${t.yoko?t.yoko.name:''}`.replace(/[^\p{L}\p{N} _.-]/gu,'');return `${n}${/大会$/.test(n)?'開催要項':' 大会開催要項'}.pdf`};
-async function pdfOf(pages){const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});for(let i=0;i<pages.length;i++)addPages(pdf,await canvasOf(pages[i]),i===0);return pdf.output('blob')}
+async function pdfOf(pages){const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});for(let i=0;i<pages.length;i++){const pg=pages[i];addPages(pdf,await canvasOf(pg),i===0);
+    /* 1ページに収まる要項は、メールアドレスとQRをクリックできるようにする（パソコンで開いた人向け） */
+    if(pg.links&&pg.links.length&&pg.h/pg.w<=277/190+0.001){const k=190/pg.w;pg.links.forEach(L=>{try{pdf.link(10+L.x*k,10+L.y*k,L.w*k,L.h*k,{url:L.url})}catch(e){}})}}
+  return pdf.output('blob')}
 /* 加盟店への一斉送信：Googleの送信プログラム（中部支部キャロム 一斉送信）に、PDFと文面を渡して billiards.rest@gmail.com から送る */
 const MAIL_URL_DEF='https://script.google.com/macros/s/AKfycbzCtObb_LR6gEVlUeaV234uB8lqeGbh1ADgFu8n9cFDxgLF5zGc3k3jk9KLmLXspCON/exec';const mailUrl=()=>(db.ycfg&&db.ycfg.mailUrl)||MAIL_URL_DEF;
 /* 差出人（試用中はREST／JINを切り替え。この端末で最後に選んだ方を覚える）。送る仕組みはRESTのGmailのまま、名前・返信先・署名が変わる */
