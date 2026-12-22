@@ -948,10 +948,10 @@ async function pdfOf(pages){const pdf=new window.jspdf.jsPDF({unit:'mm',format:'
     if(pg.links&&pg.links.length&&pg.h/pg.w<=277/190+0.001){const k=190/pg.w;pg.links.forEach(L=>{try{pdf.link(10+L.x*k,10+L.y*k,L.w*k,L.h*k,{url:L.url})}catch(e){}})}}
   return pdf.output('blob')}
 /* 加盟店への一斉送信：Googleの送信プログラム（中部支部キャロム 一斉送信）に、PDFと文面を渡して billiards.rest@gmail.com から送る */
-const MAIL_URL_DEF='https://script.google.com/macros/s/AKfycbzlhTB1Iz9JjBxYlIl3yYsTurddxHY32lWNXQ9oMY-XZWv2JxVETTlzJ-DrL-UiOvMa/exec';const mailUrl=()=>(db.ycfg&&db.ycfg.mailUrl)||MAIL_URL_DEF;
+const MAIL_URL_DEF='https://script.google.com/macros/s/AKfycbzyTHjD4Umey-g468kdG-HNqrm0H7CALCB8HkcYzdyK0R_3TriClF4Flo1ijvDlh2HI/exec';const mailUrl=()=>(db.ycfg&&db.ycfg.mailUrl)||MAIL_URL_DEF;
 /* 差出人（試用中はREST／JINを切り替え。この端末で最後に選んだ方を覚える）。送る仕組みはRESTのGmailのまま、名前・返信先・署名が変わる */
 const FROMS={rest:{label:'REST 奥村',sign:'日本ビリヤード協会中部支部\n大会運営担当　ビリヤードREST　奥村\n〒510-0812　三重県四日市市西阿倉川1429-2　2F\nTEL 059-329-7772\nbilliards.rest@gmail.com',mail:'billiards.rest@gmail.com'},
-  jin:{label:'JIN 神箸',sign:'日本ビリヤード協会中部支部\nキャロム中部支部事務局　ビリヤードJIN　神箸\n愛知県名古屋市守山区川宮町6\nTEL 052-796-2621　FAX 052-796-2622\ninfo@billiards-jin.com',mail:'info@billiards-jin.com'}};
+  jin:{label:'JIN 神箸',sign:'日本ビリヤード協会中部支部\nキャロム事務局　ビリヤードJIN　神箸\n愛知県名古屋市守山区川宮町6\nTEL 052-796-2621　FAX 052-796-2622\ninfo@billiards-jin.com',mail:'info@billiards-jin.com'}};
 let FROM=(()=>{try{return localStorage.getItem('chubuFrom')}catch(e){return null}})();if(!FROMS[FROM])FROM='rest';
 function renderFrom(){document.querySelectorAll('.fromSel [data-from]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.from===FROM))}
 document.addEventListener('click',e=>{const b=e.target.closest('.fromSel [data-from]');if(!b)return;FROM=b.dataset.from;try{localStorage.setItem('chubuFrom',FROM)}catch(e){}renderFrom();renderYokoMail&&T&&T.yoko&&renderYokoMail()});
