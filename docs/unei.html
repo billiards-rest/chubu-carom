@@ -294,6 +294,11 @@ table.et{border-collapse:collapse;width:100%;font-size:15px}
       <div class="card" id="yMailCard"><div class="row"><h2 style="font-size:18px;flex:1;margin:0">加盟店に送る</h2></div>
         <div style="margin-top:8px"><b style="font-size:14px">送り先</b><button class="fld" type="button" id="yTo" style="width:100%;margin-top:4px;display:flex;justify-content:space-between;text-align:left"></button></div>
         <div class="fromSel" style="margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">差出人</b><button type="button" data-from="rest">REST 奥村</button><button type="button" data-from="jin">JIN 神箸</button></div>
+        <details id="yMsgBox" style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;font-size:14px">件名・本文（押すと直せます）<span id="yMsgTag" class="note"></span></summary>
+          <div style="display:grid;gap:6px;margin-top:6px"><label class="note">件名<input id="ySubj"></label>
+          <label class="note">本文<textarea id="yBody" rows="14" style="width:100%;line-height:1.6"></textarea></label>
+          <p class="note" style="margin:0">本文の最後に、差出人の署名が自動で付きます。</p>
+          <div class="row"><button type="button" id="yMsgReset">元の文面に戻す</button></div></div></details>
         <button class="pri big" id="ySend" style="width:100%;margin-top:12px">加盟店に一斉送信（要項PDF付き）</button>
         <p class="note" id="ySendNote" style="margin:6px 0 0"></p>
         <div class="row" style="margin-top:10px"><button id="yPdf">その他で共有・保存</button><button id="yPng">画像にする</button><button id="yCopy">文面をコピー</button></div></div>
@@ -938,7 +943,13 @@ const applyMailLine=()=>{const L=autoLines(T,{a:'apply'});const em=mailIn(L);if(
   return `申込先：${L.filter(l=>!/^〒/.test(l)).map(l=>l.replace(/^TEL\s*/,'TEL ')).join('　')}\n※お申し込みは加盟店で取りまとめてお送りください（個人での申込は受け付けておりません）。\n添付PDFの申込場所のメールアドレスを押す（パソコンではクリック、スマホではタップ）と、件名「【加盟店申込】大会名」と店名・参加選手の欄が入ったメール作成画面が開きます。\n`};
 function yokoMail(){const Y=ensureYoko(T,false),I=T.info,P=pairOf(T);const sub=`第${I.kai}回 ${Y.name}　大会開催要項`;const dl=autoLines(T,{a:'deadline'})[0];
   const body=`加盟店各位\n\nお疲れさまです。\n${fmtDate(P.q.d)||''}　第${I.kai}回 ${Y.name}の大会開催要項をPDFで添付しますので、店内掲示と選手へのご案内をお願いいたします。\n\n申込締切：${dl.replace(/　これ以降の申込不可$/,'')}\n${applyMailLine()}${shareLine()}\nよろしくお願いいたします。\n`;return{sub,body}}
-function renderYokoMail(){renderFrom();const Y=T.yoko;if(!Y)return;if(!Y.mail)Y.mail=db.contacts.map(c=>c.email);const names=db.contacts.filter(c=>Y.mail.includes(c.email)).map(c=>c.name);
+/* 一斉送信の件名・本文：直したものがあればそれを使う（大会ごとに保存） */
+function yokoMsg(){const m=yokoMail(),Y=T.yoko||{};return{sub:Y.mailSubj||m.sub,body:Y.mailBody||m.body,custom:!!(Y.mailSubj||Y.mailBody)}}
+function renderYokoMsg(){const m=yokoMsg();if(document.activeElement!==$('#ySubj'))$('#ySubj').value=m.sub;if(document.activeElement!==$('#yBody'))$('#yBody').value=m.body;$('#yMsgTag').textContent=m.custom?'　（直した文面）':'';$('#yMsgReset').hidden=!m.custom;if(m.custom)$('#yMsgBox').open=true}
+let msgT=null;const msgSave=()=>{clearTimeout(msgT);msgT=setTimeout(()=>{const Y=T.yoko;if(!Y)return;const m=yokoMail();const sj=$('#ySubj').value.trim(),bd=$('#yBody').value;Y.mailSubj=sj&&sj!==m.sub?sj:null;Y.mailBody=bd.trim()&&bd!==m.body?bd:null;$('#yMsgTag').textContent=(Y.mailSubj||Y.mailBody)?'　（直した文面）':'';$('#yMsgReset').hidden=!(Y.mailSubj||Y.mailBody);save()},600)};
+$('#ySubj').oninput=msgSave;$('#yBody').oninput=msgSave;
+$('#yMsgReset').onclick=()=>{if(!confirm('直した件名・本文を消して、元の文面に戻します。よろしいですか？'))return;const Y=T.yoko;Y.mailSubj=null;Y.mailBody=null;save();$('#ySubj').blur();$('#yBody').blur();renderYokoMsg()};
+function renderYokoMail(){renderFrom();const Y=T.yoko;if(!Y)return;renderYokoMsg();if(!Y.mail)Y.mail=db.contacts.map(c=>c.email);const names=db.contacts.filter(c=>Y.mail.includes(c.email)).map(c=>c.name);
   $('#yTo').innerHTML=names.length?esc(names.length>3?`${names.slice(0,3).join('、')} ほか${names.length-3}件`:names.join('、'))+'<span class="cv">▾</span>':'<span class="ph">選んでください（メール名簿から）</span><span class="cv">▾</span>';
   const n=db.contacts.filter(c=>Y.mail.includes(c.email)).length;$('#ySend').textContent=n?`加盟店に一斉送信（${n}件・要項PDF付き）`:'加盟店に一斉送信（要項PDF付き）';
   $('#ySendNote').textContent=!db.contacts.length?'「選択肢・事務局」のメール名簿に加盟店のアドレスを入れると送れます。':`差出人「${FROMS[FROM].label}」で、BCCで送ります（返信は ${FROMS[FROM].mail} に届き、お店どうしのアドレスは見えません）。`}
@@ -970,13 +981,13 @@ const allTo=()=>db.contacts.map(c=>c.email).filter(Boolean);
 const officeSign=()=>(db.office&&db.office.name)||'日本ビリヤード協会中部支部';
 $('#ySend').onclick=async()=>{const Y=T.yoko;const to=db.contacts.filter(c=>(Y.mail||[]).includes(c.email)).map(c=>c.email);if(!to.length){toast('送り先を選んでください');return}
   if(!window.jspdf){toast('PDF機能を準備中です。少し待ってもう一度');return}
-  const{sub,body}=yokoMail();const blob=await pdfOf([yokoSvg(T)]);await sendToStores({to,subject:sub,body,files:[{name:yokoFile(T),blob}]})};
+  const{sub,body}=yokoMsg();const blob=await pdfOf([yokoSvg(T)]);await sendToStores({to,subject:sub,body,files:[{name:yokoFile(T),blob}]})};
 $('#cPosterSend').onclick=async()=>{if(!window.jspdf){toast('PDF機能を準備中です。少し待ってもう一度');return}const y=calY;
   const blob=await pdfOf([posterSvg(y)]);await sendToStores({to:allTo(),subject:`${y}年 中部支部キャロムスケジュール`,body:`加盟店各位\n\nお疲れさまです。\n${y}年の中部支部キャロムスケジュール（ポスター）をPDFで添付しますので、店内掲示をお願いいたします。\n\nよろしくお願いいたします。\n`,files:[{name:`${y}年 中部支部キャロムスケジュール.pdf`,blob}]})};
 async function savePdf(pages,name){if(!window.jspdf){toast('PDF機能を準備中です。少し待ってもう一度');return}try{const b=await pdfOf(pages);if(!dl){toast('この画面ではファイルを保存できません');return}await dl.save({filename:name,data:b});toast('PDFを保存しました')}catch(e){console.error(e);toast('PDFを保存できませんでした')}}
 $('#yPdf').onclick=()=>savePdf([yokoSvg(T)],yokoFile(T));
 $('#yPng').onclick=()=>makePng(yokoSvg(T)).catch(()=>toast('画像を作れませんでした'));
-$('#yCopy').onclick=async()=>{const{sub,body}=yokoMail();try{await navigator.clipboard.writeText(`件名：${sub}\n\n${body}`);toast('文面をコピーしました')}catch(e){toast('コピーできませんでした')}};
+$('#yCopy').onclick=async()=>{const{sub,body}=yokoMsg();try{await navigator.clipboard.writeText(`件名：${sub}\n\n${body}`);toast('文面をコピーしました')}catch(e){toast('コピーできませんでした')}};
 $('#yTo').onclick=()=>{const Y=T.yoko;openPicker({title:'送り先（複数選べます）',multi:true,options:()=>db.contacts.map(c=>({v:c.email,label:c.person?`${c.name}（${c.person}）`:c.name})),value:()=>Y.mail,onPick:em=>{Y.mail=Y.mail.includes(em)?Y.mail.filter(x=>x!==em):[...Y.mail,em];save()},onClose:()=>renderYokoMail()})};
 const yEd=(fn,full)=>{fn(T.yoko);save();full?renderYoko():renderYokoPrev()};
 $('#y-pre').oninput=e=>yEd(Y=>Y.pre=e.target.value);$('#y-sub').oninput=e=>yEd(Y=>Y.sub=e.target.value);$('#y-notes').oninput=e=>yEd(Y=>Y.notes=e.target.value);
