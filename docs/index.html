@@ -1099,7 +1099,24 @@ $('#schAdd').onclick=()=>{const n={d:`${calY}-01-01`,k:'',n:'',v:'',c:'D',o:'OP'
 $('#schNext').onclick=()=>{const y=+$('#schNext').dataset.src,ny=y+1;if(SCH().some(e=>yearOf(e.d)===ny)){toast(`${ny}年の予定はもうあります`);return}
   const mv=s=>{if(!s)return'';const[,m,d]=s.split('-').map(Number);const dt=new Date(y,m-1,d),wd=dt.getDay(),nth=Math.ceil(d/7);let x=new Date(ny,m-1,1);while(x.getDay()!==wd)x.setDate(x.getDate()+1);x.setDate(x.getDate()+7*(nth-1));if(x.getMonth()!==m-1)x.setDate(x.getDate()-7);return ymdOf(x)};
   SCH().filter(e=>yearOf(e.d)===y).forEach(e=>{const n={...e,d:mv(e.d),k:e.k?String(+e.k+1):''};if(e.d2)n.d2=addDays(n.d,(new Date(e.d2)-new Date(e.d))/864e5);delete n.s;delete n.w;delete n.wl;SCH().push(n)});
-  SCH().sort((a,b)=>a.d.localeCompare(b.d));calY=ny;save();renderCal();toast(`${ny}年の予定表（案）を作りました。日付を確認してください`)};
+  SCH().sort((a,b)=>a.d.localeCompare(b.d));calY=ny;save();renderCal();toast(`${ny}年の予定表（案）を作りました。日付を確認してください`);
+  fillWinners(y,ny)};
+/* 過去大会（archive/kako）の優勝者を、翌年の「シード」「前年度優勝者」に入れる */
+const WKEY=['中部スリークッション選手権','四ツ球','短距離杯','球王戦','中部バンド選手権','スリークッションフェスティバル','アマスリークッション','カードル47','短距離オープン','アマカードル','バンドフェスティバル','エニエニ','アマバンド','名古屋まつり','セントラル','クリスマス'];
+const wkey=n=>{n=String(n||'').replace(/四ッ球/g,'四ツ球');return WKEY.find(k=>n.includes(k))||null};
+function winFor(name,win){if(!win)return'';const parts=String(win).split('・').map(x=>x.trim());
+  if(parts.length>1&&parts.some(x=>/（.+）$/.test(x))){const want=/カードル/.test(name)?'カードル':'3C';const hit=parts.find(x=>x.includes('（'+want+'）'));return hit?hit.replace(/（.+）$/,''):''}
+  return win}
+async function fillWinners(y,ny){try{
+  if(typeof fdb==='undefined'||!fdb||!fauth||!fauth.currentUser)return;
+  const s=await fdb.doc('archive/kako').get();if(!s.exists)return;const evs=(s.data().events||[]).filter(e=>e.y===y&&e.win);if(!evs.length)return;
+  const list=SCH().filter(e=>yearOf(e.d)===ny);let n=0;
+  const isPro=w=>SCH().some(x=>String(x.w||'').includes(w+'プロ'))||JSON.stringify(YT||{}).includes(w.replace(/\s/g,'')+'プロ');
+  for(const e of list){const k=wkey(e.n);if(!k||/^全日本/.test(e.n))continue;const src=evs.find(x=>wkey(x.name)===k&&(k!=='セントラル'&&k!=='球王戦'||(/カードル/.test(x.name)===/カードル/.test(e.n))||/（/.test(x.win)));if(!src)continue;
+    const w=winFor(e.n,src.win);if(!w||/^代表/.test(w))continue;
+    const twoDay=list.some(x=>x!==e&&wkey(x.n)===k&&/決勝/.test(x.n))||/決勝/.test(e.n);
+    if(twoDay){e.s=w.replace(/(選手|プロ)$/,'')}else{e.wl='前年度優勝者';e.w=/(選手|プロ|ペア)$/.test(w)?w:w+(isPro(w)?'プロ':'選手')}n++}
+  if(n){save();renderCal();toast(`過去大会から${n}件の前年度優勝者・シードを入れました`)}}catch(err){console.warn('fillWinners',err)}}
 
 /* ===== 共有（Firebase）：事務局はGoogleログインで書き込み、他の人は共通パスワードで閲覧のみ ===== */
 const FB_CONFIG={apiKey:"AIzaSyD_FkyYnlBAjnFK-pIHbw_7HINT6VqQPl8",authDomain:"chubu-carom.firebaseapp.com",projectId:"chubu-carom",storageBucket:"chubu-carom.firebasestorage.app",messagingSenderId:"1022558627052",appId:"1:1022558627052:web:809edb5827b4f380ddf1c9"};

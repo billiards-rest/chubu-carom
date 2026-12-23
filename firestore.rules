@@ -22,6 +22,8 @@ service cloud.firestore {
     // メール名簿・選手名簿（試用中は共通パスワードの人も）
     match /config/private { allow read, write: if isAdmin() || isViewer(); }
     // 大会：見るのも書き込むのも、事務局と共通パスワードの人（試用中）
+    // 過去大会・協会試合残高（試用中は共通パスワードの人も）
+    match /archive/{id} { allow read, write: if isAdmin() || isViewer(); }
     match /tournaments/{id} {
       allow read: if isAdmin() || isViewer();
       allow write: if isAdmin() || isViewer();

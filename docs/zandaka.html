@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>協会試合残高｜NBA中部支部キャロム</title>
+<link rel="icon" type="image/png" href="favicon-64.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
+<meta name="apple-mobile-web-app-title" content="試合残高">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--felt:light-dark(#0c5a3a,#0a3d28);--bg:light-dark(#eef2ef,#0d1411);--card:light-dark(#fff,#16201b);--ink:light-dark(#14201a,#e6eee9);--mut:light-dark(#5b6b62,#9db0a5);--line:light-dark(#d5ddd8,#2a3a32);--sel:light-dark(#e3f1e9,#173a28);--ac:#f2b705;--red:light-dark(#b3261e,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:700}
+button.pri{background:var(--felt);color:#fff;border-color:var(--felt)}button.sm{min-height:36px;padding:0 12px;font-size:14px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+input{min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);width:100%}
+header{background:var(--felt);color:#fff;padding:16px max(4vw,16px)}
+.brand{display:flex;align-items:center;gap:12px}.brand img{width:46px}
+.brand b{display:block;font-size:clamp(22px,3vw,28px);font-weight:900;line-height:1.1}.brand span{font-size:13px;opacity:.85}
+.who{margin-left:auto;font-size:13px;opacity:.9;text-align:right}.who button{min-height:32px;font-size:13px;padding:0 10px;background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+main{max-width:1000px;margin:0 auto;padding:16px max(3vw,12px) 80px;display:grid;gap:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{min-height:40px;border-radius:999px}.chip[aria-pressed=true]{background:var(--felt);color:#fff;border-color:var(--felt)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}.kpi small{display:block;color:var(--mut);font-size:13px}.kpi b{font-size:24px;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{font-size:12px;color:var(--mut)}
+td.n,th.n{text-align:right}.neg{color:var(--red)}tbody tr{cursor:pointer}tbody tr:hover{background:var(--sel)}
+tfoot td{font-weight:900;border-top:2px solid var(--line)}
+.scroll{overflow-x:auto}.note{font-size:13px;color:var(--mut)}.wrap{white-space:normal;min-width:12em}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(520px,94vw);padding:18px}dialog::backdrop{background:rgba(0,0,0,.4)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}label.f{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.gate{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;padding:16px;z-index:50}.gate[hidden]{display:none}
+.gate .bx{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;width:min(380px,100%);display:grid;gap:12px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none;z-index:60}.toast.on{opacity:1}
+.empty{text-align:center;color:var(--mut);padding:30px}
+</style>
+</head>
+<body>
+<header><div class="brand"><img src="nba-mark.png" alt=""><div><b>協会試合残高</b><span>NBA中部支部キャロム</span></div><div class="who" id="who"></div></div></header>
+<main>
+  <div class="bar" id="years"></div>
+  <div class="kpi" id="kpi"></div>
+  <div class="card scroll"><table><thead><tr><th>日付</th><th>大会名</th><th>会場</th><th class="n">残金</th><th class="n">協力金</th><th class="n">参加</th><th class="n">残金の累計</th><th>備考</th></tr></thead>
+    <tbody id="tb"></tbody><tfoot id="tf"></tfoot></table></div>
+  <div class="bar"><button class="pri" id="add">＋ 大会を追加</button><button id="addYear">＋ 年を追加</button></div>
+  <p class="note">行を押すと直せます。「残金」は大会ごとの差し引き（収支決算書の差し引き合計）、「協力金」は中部ビリヤード振興協力金（国体基金・1人500円）です。「残金−協力金」が協会に残る金額です。</p>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="fm" style="display:grid;gap:10px">
+  <h3 style="margin:0" id="dlgT">大会を追加</h3>
+  <div class="grid2"><label class="f">日付<input type="date" id="fD"></label><label class="f">会場<input id="fV"></label></div>
+  <label class="f">大会名<input id="fN" required></label>
+  <div class="grid2"><label class="f">残金（円）<input type="number" id="fZ" inputmode="numeric" step="1"></label><label class="f">協力金（円）<input type="number" id="fK" inputmode="numeric" step="1"></label><label class="f">参加人数<input type="number" id="fC" min="0"></label></div>
+  <label class="f">備考（中止・予選なし など）<input id="fM"></label>
+  <div class="bar"><button value="cancel" formnovalidate>やめる</button><span style="flex:1"></span><button type="button" id="fDel" style="color:var(--red)">この行を消す</button><button class="pri" value="ok">保存</button></div>
+</form></dialog>
+
+<div class="gate" id="gate" hidden><div class="bx">
+  <img src="nba-mark.png" alt="" style="width:64px;display:block;margin:0 auto"><h2 style="text-align:center;margin:0">協会試合残高</h2>
+  <p class="note" style="margin:0">共通パスワードを入れて「ログイン」を押してください。</p>
+  <input type="password" id="gPw" placeholder="共通パスワード" autocomplete="current-password" aria-label="共通パスワード">
+  <button class="pri" id="gGo">ログイン</button>
+  <p class="note" id="gMsg" style="margin:0;color:var(--red)"></p>
+  <button id="gAdmin">事務局の方：Googleでログイン</button>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)};
+const FB_CONFIG={apiKey:"AIzaSyD_FkyYnlBAjnFK-pIHbw_7HINT6VqQPl8",authDomain:"chubu-carom.firebaseapp.com",projectId:"chubu-carom",storageBucket:"chubu-carom.firebasestorage.app",messagingSenderId:"1022558627052",appId:"1:1022558627052:web:809edb5827b4f380ddf1c9"};
+const VIEWER='etsuran@chubu-carom.web.app';
+firebase.initializeApp(FB_CONFIG);const fauth=firebase.auth(),fdb=firebase.firestore();
+const DOC=fdb.doc('archive/zandaka');
+let Z={},Y=null,edit=null;
+const yen=v=>v==null||v===''?'':(v<0?'−':'')+'¥'+Math.abs(v).toLocaleString('ja-JP');
+const md=d=>{if(!d)return'';const t=new Date(d+'T00:00');return`${t.getMonth()+1}/${t.getDate()}`};
+function render(){
+  const ys=Object.keys(Z).sort().reverse();if(!ys.includes(Y))Y=ys[0];
+  $('#years').innerHTML=ys.map(y=>`<button class="chip" data-y="${y}" aria-pressed="${y===Y}">${y}年度</button>`).join('');
+  const R=(Z[Y]||[]);
+  if(!ys.length){$('#tb').innerHTML='<tr><td colspan="8" class="empty">データがまだありません。</td></tr>';$('#tf').innerHTML='';$('#kpi').innerHTML='';return}
+  let cum=0;const rows=R.map((r,i)=>({...r,i})).sort((a,b)=>(a.d||'9').localeCompare(b.d||'9')||a.i-b.i);
+  $('#tb').innerHTML=rows.map(r=>{cum+=r.zan||0;return`<tr data-i="${r.i}"><td>${md(r.d)}</td><td class="wrap">${esc(r.n)}</td><td>${esc(r.v)}</td><td class="n ${r.zan<0?'neg':''}">${yen(r.zan)}</td><td class="n">${yen(r.kyo)}</td><td class="n">${r.nin??''}</td><td class="n">${yen(cum)}</td><td class="wrap note">${esc(r.note)}</td></tr>`}).join('');
+  const sz=R.reduce((a,r)=>a+(r.zan||0),0),sk=R.reduce((a,r)=>a+(r.kyo||0),0),sn=R.reduce((a,r)=>a+(r.nin||0),0);
+  $('#tf').innerHTML=`<tr><td></td><td>合計</td><td></td><td class="n">${yen(sz)}</td><td class="n">${yen(sk)}</td><td class="n">${sn||''}</td><td></td><td></td></tr>`;
+  $('#kpi').innerHTML=`<div><small>残金の合計</small><b>${yen(sz)}</b></div><div><small>協力金の合計</small><b>${yen(sk)}</b></div><div><small>残金−協力金</small><b>${yen(sz-sk)}</b></div><div><small>大会数</small><b>${R.filter(r=>r.zan!=null).length}</b></div>`;
+}
+$('#years').onclick=e=>{const b=e.target.closest('[data-y]');if(b){Y=b.dataset.y;render()}};
+$('#tb').onclick=e=>{const tr=e.target.closest('[data-i]');if(tr)openDlg(+tr.dataset.i)};
+$('#add').onclick=()=>openDlg(null);
+$('#addYear').onclick=async()=>{const y=prompt('追加する年（西暦）',String(Math.max(new Date().getFullYear(),...Object.keys(Z).map(Number))+1));if(!y||!/^\d{4}$/.test(y))return;if(!Z[y])Z[y]=[];Y=y;await save();render()};
+function openDlg(i){edit=i;const r=i==null?{}:Z[Y][i];$('#dlgT').textContent=i==null?'大会を追加':'行を直す';$('#fDel').hidden=i==null;
+  $('#fD').value=r.d||'';$('#fV').value=r.v||'';$('#fN').value=r.n||'';$('#fZ').value=r.zan??'';$('#fK').value=r.kyo??'';$('#fC').value=r.nin??'';$('#fM').value=r.note||'';$('#dlg').showModal()}
+const numOr=v=>v===''?null:+v;
+$('#fm').addEventListener('submit',async ev=>{if(ev.submitter?.value!=='ok')return;
+  const o={d:$('#fD').value,v:$('#fV').value.trim(),n:$('#fN').value.trim(),zan:numOr($('#fZ').value),kyo:numOr($('#fK').value),nin:numOr($('#fC').value),note:$('#fM').value.trim()};
+  if(!Z[Y])Z[Y]=[];if(edit==null)Z[Y].push(o);else Z[Y][edit]=o;await save();render()});
+$('#fDel').onclick=async()=>{const r=Z[Y][edit];if(!confirm(`「${r.n}」の行を消します。よろしいですか？`))return;Z[Y].splice(edit,1);$('#dlg').close();await save();render()};
+async function save(){try{await DOC.set({years:Z,at:firebase.firestore.FieldValue.serverTimestamp()});toast('保存しました')}catch(err){console.error(err);toast('保存できませんでした')}}
+let unsub=null;
+fauth.onAuthStateChanged(u=>{if(unsub){unsub();unsub=null}
+  if(!u){$('#gate').hidden=false;$('#who').innerHTML='';return}
+  $('#gate').hidden=true;$('#who').innerHTML=`${u.email===VIEWER?'共通パスワード':esc(u.email)}<br><button id="out">ログアウト</button>`;$('#out').onclick=()=>fauth.signOut();
+  unsub=DOC.onSnapshot(s=>{Z=(s.exists&&s.data().years)||{};render()},err=>{console.error(err);$('#tb').innerHTML='<tr><td colspan="8" class="empty">データを読めませんでした（権限がありません）。</td></tr>'})});
+$('#gGo').onclick=async()=>{const pw=$('#gPw').value;if(!pw)return;$('#gMsg').textContent='';try{await fauth.signInWithEmailAndPassword(VIEWER,pw);$('#gPw').value=''}catch(e){$('#gMsg').textContent='パスワードが違います'}};
+$('#gPw').onkeydown=e=>{if(e.key==='Enter')$('#gGo').click()};
+$('#gAdmin').onclick=async()=>{try{await fauth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}catch(err){if(err&&err.code!=='auth/popup-closed-by-user')$('#gMsg').textContent='ログインできませんでした'}};
+</script>
+</body>
+</html>
