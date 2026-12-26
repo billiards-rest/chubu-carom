@@ -1163,12 +1163,44 @@ function listen(withPriv){unsub.forEach(u=>u());unsub=[];
     if(c.type==='removed'){delete SYNCED[k];if(db.list[id]){delete db.list[id];ch=true}return}
     const v=c.doc.data(),st=stable(v);if(SYNCED[k]===st)return;SYNCED[k]=st;db.list[id]=v;ch=true});if(ch)applyRemote()},e=>console.error(e)))}
 function pickShared(){if(SHARE&&db.list[SHARE])db.cur=SHARE;else if(!db.list[db.cur]){const today=new Date().toISOString().slice(0,10);const L=Object.values(db.list).sort((a,b)=>(a.info.date||'').localeCompare(b.info.date||''));db.cur=(L.find(t=>(t.info.date||'')>=today)||L[L.length-1]||{}).id}}
+/* 第65回 中部3C選手権の要項の訂正（2026-12-26）：競技方法を直し、訂正メールの件名・本文を入れておく。大会ごとに1回だけ（送信はしない）。#teisei65 で開くとその大会の要項を表示 */
+const T65_MAIL={sub:'【訂正】第65回 中部スリークッション選手権大会　大会開催要項',body:`加盟店各位
+
+いつも大変お世話になっております。
+ビリヤードRESTの奥村です。
+
+12月23日にお送りした「第65回 中部スリークッション選手権大会」の大会開催要項に、訂正がございます。
+お手数をおかけして申し訳ございません。
+
+■ 訂正箇所（競技方法）
+【訂正前】
+タイム制40秒　ジョーカー2枚
+
+【訂正後】
+チェスクロック＋ショットクロック40秒制
+※選手にはタイムキーパーをお願いする場合がございます
+
+日程・会場・会費・申込締切（2027年1月18日（月）24時）など、そのほかの内容に変更はございません。
+
+訂正後の要項をPDFで添付いたします。
+すでに店内に掲示いただいている場合は、お手数ですが差し替えをお願いいたします。
+また、選手の皆さまへもご案内いただけますと幸いです。
+
+何とぞよろしくお願いいたします。
+`};
+function fix65(){const L=Object.values(db.list).filter(t=>+t.info.kai===65&&baseName(t.info.series)==='中部スリークッション選手権大会');if(!L.length)return;
+  const main=L.find(t=>t.yoko&&(t.yoko.mailBody||t.yoko.mailSubj))||L.find(t=>!isFinal(t.info.series))||L[0];let ch=false;
+  L.forEach(t=>{const Y=ensureYoko(t,false);if(Y.fix65)return;Y.fix65=1;ch=true;
+    const it=Y.items.find(x=>/競技方法/.test(x.k));if(it&&!/チェスクロック/.test(it.v)){const nw='チェスクロック＋ショットクロック40秒制\n※選手にはタイムキーパーをお願いする場合がございます';it.v=/^タイム制.*$/m.test(it.v)?it.v.replace(/^タイム制.*$/m,nw):it.v+'\n'+nw}
+    if(t===main){Y.mailSubj=T65_MAIL.sub;Y.mailBody=T65_MAIL.body}});
+  if(ch)save();
+  if(location.hash==='#teisei65'&&APP==='main'){db.cur=main.id;T=main;tab('yoko')}}
 async function startAdmin(viaPass){setSync('読み込み中…');hideGate();EDITOR=!!viaPass;document.body.classList.toggle('editor',EDITOR);
   try{const pub=await fdb.doc('config/public').get();const priv=await fdb.doc('config/private').get();const ts=await fdb.collection('tournaments').get();
     if(pub.exists){Object.assign(db,pub.data());SYNCED.pub=stable(pub.data())}
     if(priv.exists){Object.assign(db,priv.data());SYNCED.priv=stable(priv.data())}
     ts.forEach(d=>{db.list[d.id]=d.data();SYNCED['t:'+d.id]=stable(d.data())});
-    rekey();ADMIN=true;RO=false;document.body.classList.remove('ro');setAuthUI();listen(true);await pushAll();pickShared();rerender();toast(pub.exists?'共有のデータを読み込みました':'この端末のデータを共有に移しました');if(EDITOR)setSync('共通パスワードで全部使えます（試用）')}
+    rekey();ADMIN=true;RO=false;document.body.classList.remove('ro');setAuthUI();listen(true);await pushAll();pickShared();fix65();rerender();toast(pub.exists?'共有のデータを読み込みました':'この端末のデータを共有に移しました');if(EDITOR)setSync('共通パスワードで全部使えます（試用）')}
   catch(e){console.error(e);ADMIN=false;EDITOR=false;document.body.classList.remove('editor');setSync('');try{await fauth.signOut()}catch(_){}showGate(viaPass?'読み込めませんでした（Firebaseのルールの更新が必要です）':'このGoogleアカウントには書き込みの権限がありません')}}
 async function startViewer(){setSync('読み込み中…');hideGate();ADMIN=false;EDITOR=VIEWER_CAN_EDIT;RO=!EDITOR;document.body.classList.toggle('ro',RO);document.body.classList.toggle('editor',EDITOR);
   try{const pub=await fdb.doc('config/public').get();const ts=await fdb.collection('tournaments').get();
